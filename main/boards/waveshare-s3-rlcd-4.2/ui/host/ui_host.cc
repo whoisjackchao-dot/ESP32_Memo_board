@@ -13,6 +13,7 @@
 #include "display.h"              // DisplayLockGuard
 #include "ui/apps/calendar_page.h"
 #include "ui/apps/dayview_page.h"
+#include "ui/apps/english_page.h"
 #include "ui/apps/hello_page.h"
 #include "ui/apps/home_page.h"
 #include "ui/apps/key_feedback_overlay.h"
@@ -188,6 +189,7 @@ void Initialize(CustomLcdDisplay* display) {
     ctx.webcfg = DeviceWebConfig();  // 工单 08：Web 配置服务（HTTP 按需开启）
     ctx.pics = DevicePics();         // 工单 17：图片浏览（SD JPEG 列表 + esp_new_jpeg 解码）
     ctx.memo = DeviceMemo();         // 工单 43：备忘（NVS JSON 轻量待办）
+    ctx.english = DeviceEnglish();   // 英语打卡（NVS english/state）
     ctx.log = DeviceLog();
 
     // 按键视觉反馈覆盖层（工单 54）：框架级组件（PageChrome 同层），挂 screen
@@ -288,6 +290,11 @@ void Initialize(CustomLcdDisplay* display) {
     static PicsPage pics_page(ctx);
     if (!g_registry.Register(&pics_page)) {
         ESP_LOGE(TAG, "pics 页注册失败");
+    }
+    // 英语打卡（M1）：独立 App，注册序在末尾（主菜单追加第 13 项）。
+    static EnglishPage english_page(ctx);
+    if (!g_registry.Register(&english_page)) {
+        ESP_LOGE(TAG, "english 页注册失败");
     }
 
     // Web 配置服务绑定（工单 08）：空闲超时自动关闭时退页/屏上提示需要

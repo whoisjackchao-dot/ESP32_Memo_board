@@ -104,6 +104,7 @@ void SimApp::Init(uint32_t wall_ms) {
     ctx.webcfg = &mocks_.webcfg;
     ctx.pics = &mocks_.pics;
     ctx.memo = &mocks_.memo;   // 工单 43：备忘（主页右列 + 备忘 App）
+    ctx.english = &mocks_.english;  // M1：英语打卡（纯内存引擎）
     ctx.log = &log_sink_;
     // 图片浏览（工单 17）：MockPics 的 JPEG 解码经 TJpgDec 注入（fixture 为
     // 编译期 C 数组；阶段 1 纯逻辑测试不绑定 → Decode 优雅报"解码器未绑定"）
@@ -175,6 +176,9 @@ void SimApp::Init(uint32_t wall_ms) {
     // 图片浏览（工单 17）：注册即点亮主菜单 "pics" 槽位（§2.7 契约）
     pics_ = std::make_unique<rlcd_ui::PicsPage>(ctx);
     registry_.Register(pics_.get());
+    // 英语打卡（M1）：注册序在末尾（主菜单追加第 13 项，与真机同序）。
+    english_ = std::make_unique<rlcd_ui::EnglishPage>(ctx);
+    registry_.Register(english_.get());
 
     // SystemControl::ApplySetting 的模拟器落点（对位真机 DeviceSystemControl）：
     // menu_layout 变更 → 菜单页重读排布即时生效（真机经 UiRouter::PostTask，

@@ -747,8 +747,13 @@ void TestMockRecorder() {
     // 路径全程用原始字节 + C API（fopen/_mkdir）：MinGW std::filesystem 对
     // 含非 ASCII 的 %TEMP%（中文用户名）做编码转换会抛 Illegal byte sequence。
     const char* temp_env = std::getenv("TEMP");
+#if defined(_WIN32)
+    const std::string sep = "\\";
+#else
+    const std::string sep = "/";  // Linux 宿主移植性：反斜杠不是分隔符
+#endif
     const std::string dir = (temp_env != nullptr && temp_env[0] != '\0')
-                                ? std::string(temp_env) + "\\rlcd_t16_capture"
+                                ? std::string(temp_env) + sep + "rlcd_t16_capture"
                                 : std::string("rlcd_t16_capture");
     RLCD_TEST_MKDIR(dir.c_str());  // 已存在时失败无妨
     rec.SetCaptureDir(dir);
@@ -758,7 +763,7 @@ void TestMockRecorder() {
     rec.StopRecording();
     entries = rec.ListRecordings();
     CHECK_EQ_int(entries.size(), before + 1);
-    const std::string path = dir + "\\" + entries.back().name;
+    const std::string path = dir + sep + entries.back().name;
     FILE* fp = std::fopen(path.c_str(), "rb");
     CHECK(fp != nullptr);
     if (fp != nullptr) {

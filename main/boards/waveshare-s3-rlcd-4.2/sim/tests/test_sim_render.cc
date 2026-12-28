@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <string>
 #include <vector>
 
 #include "sim/core/png_writer.h"
@@ -126,6 +127,17 @@ void DoublePress(SimApp& app, uint32_t& t, rlcd_ui::Key key) {
     t += 50; app.PressDown(key, t);  // 窗口内第二击 → DoubleClick 立即成立
     t += 60; app.PressUp(key, t);    // → Idle
     PumpFrames(app, t, 15);          // 窗口期满，无附加语义事件
+}
+
+// 英语打卡验收截图（M1）：写到 RLCD_ENGLISH_SHOT_DIR（缺省当前目录），供交付证据留存。
+void SaveEnglishShot(const char* name, const uint8_t* fb) {
+    const char* dir = std::getenv("RLCD_ENGLISH_SHOT_DIR");
+    char path[640];
+    std::snprintf(path, sizeof(path), "%s/%s", (dir != nullptr && dir[0] != '\0') ? dir : ".",
+                  name);
+    if (rlcd_sim::WritePngFile(path, fb, SimApp::kWidth, SimApp::kHeight)) {
+        std::printf("english snapshot: %s\n", path);
+    }
 }
 
 // 进程时区固定（工单 12 天气页"今天偏移"依赖本地日期；跨机器可复现）
@@ -376,7 +388,7 @@ int main() {
 
     // 8.1 注册表驱动条目：9 个 spec 槽位 + hello/listdemo/webcfg 追加（menu 自身
     // 排除；chat/pomodoro/calendar/worldclock 槽位经工单 06/13/10/11 注册点亮）。
-    CHECK_EQ_int(menu.model().count(), 12);
+    CHECK_EQ_int(menu.model().count(), 13);  // 12 + M1 英语打卡追加第 13 项
     CHECK_EQ_int(menu.model().selected(), 0);
     CHECK(menu.model().layout() == rlcd_ui::MenuLayout::kSlide);
     // 工单 43：首槽位更名 home 主页（已注册 → 点亮）；追加段 hello/memo/webcfg
@@ -438,7 +450,7 @@ int main() {
     for (int i = 0; i < 9; ++i) {
         CHECK(menu.model().At(i).enabled);
     }
-    CHECK_EQ_int(menu.model().count(), 12);  // 9 槽位 + hello/listdemo/webcfg 追加段
+    CHECK_EQ_int(menu.model().count(), 13);  // 9 槽位 + hello/memo/webcfg/english 追加段
 
     // 8.5 连按 BOOT 短按 ×8 → 选中追加段 hello（已注册，可进入；selected 1→9）
     for (int i = 0; i < 8; ++i) {
@@ -1275,7 +1287,7 @@ int main() {
     };
 
     // 10.1 菜单槽位自动点亮（工单 05 注册表驱动契约：注册 pomodoro 页后菜单代码零改动）
-    CHECK_EQ_int(menu.model().count(), 12);  // 槽位命中不新增条目（+webcfg 追加工单 08）
+    CHECK_EQ_int(menu.model().count(), 13);  // 槽位命中不新增条目（+webcfg + M1 english）
     CHECK_EQ_str(menu.model().At(5).page_id.c_str(), "pomodoro");
     CHECK(menu.model().At(5).enabled);       // 已注册 → 不再置灰
 
@@ -2261,7 +2273,7 @@ int main() {
         });
 
         // 15.1 菜单槽位自动点亮（注册表驱动契约，工单 05；条目数不因槽位命中增加）
-        CHECK_EQ_int(menu.model().count(), 12);
+        CHECK_EQ_int(menu.model().count(), 13);
         CHECK_EQ_str(menu.model().At(6).page_id.c_str(), "recorder");
         CHECK(menu.model().At(6).enabled);
 
@@ -4218,6 +4230,177 @@ int main() {
         CHECK_EQ_str(home57.sun_text().c_str(), "↑06:32 ↓16:51");
         // 归属行门控联动（票 59 R4 契约在活刷新路径同样成立）
         CHECK(home57.chrome().attribution_visible());
+    }
+
+    // ---------- 25. 英语打卡（M1）：打开即学 / 选答反馈 / 完成打卡 / 跨日 / 时间未同步 ----------
+    {
+        constexpr int64_t kDec28 = 1798430400;  // 2026-12-28 04:00 UTC = 12:00 CST-8
+        constexpr int64_t kDec29 = 1798516800;  // 2026-12-29 12:00 CST-8
+        const int day1 = rlcd_ui::EnglishLearningEngine::DayNumber(2026, 12, 28);
+        app.mocks().clock.SetUnixSeconds(kDec28);
+        app.mocks().clock.SetTimeSynced(true);
+        app.mocks().english.ResetAll();
+        app.router().NavigateTo("english");
+        PumpFrames(app, t, 12);
+        auto& ep = app.english();
+        CHECK(app.router().current_page() == &ep);
+        CHECK(ep.available());
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kStudy);
+        CHECK_EQ_str(ep.meta_text().c_str(), "新词学习 · 3年级 · 1/5");
+        CHECK_EQ_str(ep.word_text().c_str(), "apple");
+        CHECK(ep.detail_text().find("苹果") != std::string::npos);
+        CHECK(ep.detail_text().find("I eat an apple every day.") != std::string::npos);
+        CHECK(ep.prompt_text().empty());
+        CHECK(ep.status_text().empty());
+        for (int i = 0; i < 3; ++i) CHECK(!ep.option_visible(i));
+        CHECK_EQ_str(ep.hint_text().c_str(),
+                     rlcd_ui::ComposeHintLine(rlcd_ui::EnglishPage::kSemStudy).c_str());
+        PixelStats e_all = Count(fb, kPixels);
+        CHECK_EQ_int(e_all.other, 0);
+        CHECK(e_all.white > 1000);
+        CHECK_EQ_int(app.menu().model().count(), 13);
+        CHECK_EQ_str(app.menu().model().At(12).page_id.c_str(), "english");
+        CHECK(app.menu().model().At(12).enabled);
+        SaveEnglishShot("english_study.png", fb);
+
+        // 学习卡 -> 小测（打开即学后唯一一次长按 K）
+        LongPress(app, t, rlcd_ui::Key::kUser);
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kQuiz);
+        CHECK(ep.meta_text().find("词义选择") != std::string::npos);
+        CHECK(ep.meta_text().find("3年级") != std::string::npos);
+        CHECK(ep.meta_text().find("1/5") != std::string::npos);
+        CHECK_EQ_str(ep.word_text().c_str(), "apple");
+        CHECK(ep.prompt_text().empty());
+        CHECK(ep.option_visible(0) && ep.option_visible(1) && ep.option_visible(2));
+        CHECK(ep.option_text(0).rfind("1. ", 0) == 0);
+        CHECK(ep.option_text(1).rfind("2. ", 0) == 0);
+        CHECK(ep.option_text(2).rfind("3. ", 0) == 0);
+        CHECK_EQ_int(ep.selected(), 0);
+        CHECK(ep.option_inverted(0));
+        CHECK(!ep.option_inverted(1));
+        CHECK(!ep.option_inverted(2));
+        CHECK_EQ_str(ep.hint_text().c_str(),
+                     rlcd_ui::ComposeHintLine(rlcd_ui::EnglishPage::kSemQuiz).c_str());
+        PixelStats row0 = CountRegion(fb, 24, 156, 376, 178);
+        PixelStats row1 = CountRegion(fb, 24, 190, 376, 212);
+        CHECK(row0.white > row0.black * 2);  // 选中行：白底黑字
+        CHECK(row1.black > row1.white * 2);  // 未选中行：黑底白字
+
+        // 短按 B/K 选项环绕与选中反白跟随
+        ShortPress(app, t, rlcd_ui::Key::kBoot);
+        CHECK_EQ_int(ep.selected(), 1);
+        CHECK(ep.option_inverted(1) && !ep.option_inverted(0));
+        ShortPress(app, t, rlcd_ui::Key::kUser);
+        CHECK_EQ_int(ep.selected(), 0);
+        ShortPress(app, t, rlcd_ui::Key::kUser);
+        CHECK_EQ_int(ep.selected(), 2);
+        ShortPress(app, t, rlcd_ui::Key::kBoot);
+        CHECK_EQ_int(ep.selected(), 0);
+        SaveEnglishShot("english_quiz.png", fb);
+
+        // 答错 -> 反馈（不显示选项；提示当天再练；不打卡）
+        const int ci = app.mocks().english.View(day1).task.correct_index;
+        CHECK(ci >= 0 && ci < 3);
+        const int wrong = (ci + 1) % 3;
+        for (int guard = 0; ep.selected() != wrong && guard < 4; ++guard) {
+            ShortPress(app, t, rlcd_ui::Key::kBoot);
+        }
+        CHECK_EQ_int(ep.selected(), wrong);
+        LongPress(app, t, rlcd_ui::Key::kUser);
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kFeedback);
+        CHECK(ep.meta_text().find("再想一想") != std::string::npos);
+        CHECK(ep.detail_text().find("正确答案：") != std::string::npos);
+        CHECK(ep.detail_text().find("已加入今天稍后再练") != std::string::npos);
+        for (int i = 0; i < 3; ++i) CHECK(!ep.option_visible(i));
+        CHECK(ep.prompt_text().empty());
+        CHECK_EQ_str(ep.hint_text().c_str(),
+                     rlcd_ui::ComposeHintLine(rlcd_ui::EnglishPage::kSemFeedback).c_str());
+        CHECK(!app.mocks().english.Progress(day1).today_checked);
+        SaveEnglishShot("english_feedback.png", fb);
+
+        // 继续 -> 第 2 题学习卡（仍是新词；total 因 retry 变 6）
+        LongPress(app, t, rlcd_ui::Key::kUser);
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kStudy);
+        CHECK_EQ_str(ep.word_text().c_str(), "banana");
+        CHECK(ep.meta_text().find("2/6") != std::string::npos);
+
+        // 用页面按键走完剩余任务（全部选对；末尾 cloze retry 也选对）
+        int guard = 0;
+        while (ep.phase() != rlcd_ui::EnglishPhase::kDone && guard++ < 80) {
+            if (ep.phase() == rlcd_ui::EnglishPhase::kStudy) {
+                LongPress(app, t, rlcd_ui::Key::kUser);
+            } else if (ep.phase() == rlcd_ui::EnglishPhase::kQuiz) {
+                const rlcd_ui::EnglishSnapshot v = app.mocks().english.View(day1);
+                CHECK_EQ_int(ep.selected(), 0);
+                const int target = v.task.correct_index;
+                CHECK(target >= 0 && target < 3);
+                for (int g2 = 0; ep.selected() != target && g2 < 4; ++g2) {
+                    ShortPress(app, t, rlcd_ui::Key::kBoot);
+                }
+                LongPress(app, t, rlcd_ui::Key::kUser);
+                CHECK(ep.phase() == rlcd_ui::EnglishPhase::kFeedback);
+            } else if (ep.phase() == rlcd_ui::EnglishPhase::kFeedback) {
+                LongPress(app, t, rlcd_ui::Key::kUser);
+            }
+        }
+        CHECK(guard < 80);
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kDone);
+        CHECK_EQ_str(ep.meta_text().c_str(), "今日完成 · 3年级");
+        CHECK_EQ_str(ep.word_text().c_str(), "DONE");
+        CHECK(ep.detail_text().find("连续 1 天") != std::string::npos);
+        CHECK(ep.detail_text().find("累计 1 天") != std::string::npos);
+        CHECK(ep.detail_text().find("今日完成 6/6 题") != std::string::npos);
+        CHECK_EQ_str(ep.hint_text().c_str(),
+                     rlcd_ui::ComposeHintLine(rlcd_ui::EnglishPage::kSemDone).c_str());
+        CHECK_EQ_int(app.mocks().english.Progress(day1).total_days, 1);
+        CHECK_EQ_int(app.mocks().english.Progress(day1).streak, 1);
+        CHECK(app.mocks().english.Progress(day1).today_checked);
+        PixelStats d_all = Count(fb, kPixels);
+        CHECK_EQ_int(d_all.other, 0);
+        SaveEnglishShot("english_done.png", fb);
+
+        // 同日重新进入：保持完成态、不重复打卡
+        app.router().NavigateTo("menu");
+        PumpFrames(app, t, 6);
+        app.router().NavigateTo("english");
+        PumpFrames(app, t, 12);
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kDone);
+        CHECK_EQ_int(app.mocks().english.Progress(day1).total_days, 1);
+        CHECK_EQ_int(app.mocks().english.Progress(day1).streak, 1);
+
+        // 时间未同步：只显示提示；不崩溃、不调用 store、不改变打卡
+        app.mocks().clock.SetTimeSynced(false);
+        PumpFrames(app, t, 15);
+        CHECK(!ep.available());
+        CHECK_EQ_str(ep.meta_text().c_str(), "英语打卡");
+        CHECK(ep.prompt_text().find("时间未同步") != std::string::npos);
+        CHECK_EQ_str(ep.hint_text().c_str(),
+                     rlcd_ui::ComposeHintLine(rlcd_ui::EnglishPage::kSemUnavailable).c_str());
+        for (int i = 0; i < 3; ++i) CHECK(!ep.option_visible(i));
+        CHECK_EQ_int(app.mocks().english.Progress(day1).total_days, 1);
+        SaveEnglishShot("english_time_unsynced.png", fb);
+
+        // 时间恢复 -> 回到完成态
+        app.mocks().clock.SetTimeSynced(true);
+        PumpFrames(app, t, 15);
+        CHECK(ep.available());
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kDone);
+
+        // 跨日：新一天 5 新词 + 3 到期复习 = 8；打开即显示第一张新词卡 egg
+        app.mocks().clock.SetUnixSeconds(kDec29);
+        PumpFrames(app, t, 15);
+        const int day2 = rlcd_ui::EnglishLearningEngine::DayNumber(2026, 12, 29);
+        CHECK(ep.available());
+        CHECK(ep.phase() == rlcd_ui::EnglishPhase::kStudy);
+        CHECK_EQ_int(app.mocks().english.Progress(day2).today_total, 8);
+        CHECK_EQ_str(ep.meta_text().c_str(), "新词学习 · 3年级 · 1/8");
+        CHECK_EQ_str(ep.word_text().c_str(), "egg");
+        CHECK(!app.mocks().english.Progress(day2).today_checked);
+        SaveEnglishShot("english_next_day.png", fb);
+
+        // BOOT 长按（全局兜底）回主菜单
+        LongPress(app, t, rlcd_ui::Key::kBoot);
+        CHECK(app.router().current_page() == &app.menu());
     }
 
     std::printf("sim render tests: %d checks, %d failures\n", g_checks, g_failures);

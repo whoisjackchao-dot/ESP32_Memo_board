@@ -112,6 +112,10 @@ add_library(sim_core STATIC
     "${RLCD_BOARD_DIR}/ui/apps/memo_page.cc"
     # 家长留言板纯逻辑模型（与真机/宿主测试同源）
     "${RLCD_BOARD_DIR}/ui/apps/parent_board_model.cc"
+    # 英语打卡（M1/M2）：纯逻辑 + 工具语义 + 页面（与真机同源）
+    "${RLCD_BOARD_DIR}/ui/apps/english_model.cc"
+    "${RLCD_BOARD_DIR}/ui/apps/english_tools.cc"
+    "${RLCD_BOARD_DIR}/ui/apps/english_page.cc"
     "${RLCD_BOARD_DIR}/assets/map/ui_img_world_map.c"
     # 天气 App 点阵图标（工单 12，生成脚本 scripts/generate_weather_icons.py；
     # *_inv = 反色变体，工单 44 天气页反色状态栏区白底用）

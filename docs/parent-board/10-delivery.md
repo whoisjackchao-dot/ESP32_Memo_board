@@ -20,6 +20,7 @@
 | 测试 | `ui/tests/test_framework.cc`、`sim/tests/test_sim_core.cc` | 新增父子模型/配置/来源/模拟器断言 |
 | 用户文档 | `README.md`、`docs/USER_MANUAL.md`、板级 `README.md` | 功能说明、MCP/串口/Web 配置、FAQ |
 | 生命周期文档 | `docs/parent-board/` | 本目录（索引/需求/决策/ADR/契约/计划/测试矩阵/证据/就绪/验收/交付） |
+| 英语打卡（整合） | 固件树 `english_*` 等 31 文件 + `docs/english-checkin.md` + `tools/english_mcp_sim.py` + `english-checkin/` | 来自 `Xiaozhi-EnglishBuddy` `feat/inkslate-english-checkin` 分支，已作为同一 `main` 功能合入（与家长留言板共存）；含后端/设计文档配套件 |
 
 ## 未交付/未授权
 
@@ -27,7 +28,7 @@
 - 真机刷写、待机页实拍、NVS 重启保留、断网补达、内存水位实测（B01/B04）。
 - 公网 HTTPS 部署、真实微信公众号/WxPusher 凭据验收（B02）；公众号安全/兼容模式（B05）。
 - 个人微信 Hook（明确不做）。
-- 向 GitHub 提交/推送/Release（Q05 未授权）。
+- 向 GitHub 推送：2026-12-28 已按用户授权推送至 `https://github.com/whoisjackchao-dot/ESP32_Memo_board` main（Release 未发布）。
 
 ## 复现命令（本地）
 
@@ -46,7 +47,7 @@ python3 scripts/audit_secrets.py
 ## 版本标识
 
 - 基线提交：`0abbace5bec871254310fa74de018b6c5c4faa55`（`Sheldo-G/inkslate` main，2026-12-28 clone）
-- 本次工作区改动已提交为 `ea080d0`（50 files changed, +3768/−26）并**推送到 `https://github.com/whoisjackchao-dot/ESP32_Memo_board` 的 `main`**（2026-12-28，用户授权；远端原占位 Initial commit 被本项目完整历史替换）；**未打 tag、未发布 Release**。
+- 家长留言板提交 `ea080d0`（50 files changed, +3768/−26）；2026-12-28 后续提交整合英语打卡功能（来自 `Xiaozhi-EnglishBuddy` `feat/inkslate-english-checkin`，同一 `main`，与家长留言板共存）；均**推送到 `https://github.com/whoisjackchao-dot/ESP32_Memo_board` 的 `main`**（用户授权；远端原占位 Initial commit 被本项目完整历史替换）；**未打 tag、未发布 Release**。
 - `dependencies.lock` 在构建尝试中被组件管理器改写为 IDF 5.5.5，已恢复为基线（不纳入交付）；`build/`、`managed_components/`、`sdkconfig`、`secret_config.h` 清理完毕。
 
 ## Manifest（SHA-256，2026-12-28 工作区内容）

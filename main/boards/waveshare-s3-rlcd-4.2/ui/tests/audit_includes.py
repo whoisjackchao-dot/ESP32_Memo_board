@@ -46,6 +46,7 @@ ALLOW_COMMON = {
     "atomic", "algorithm", "array", "cctype", "cstddef", "cstdint", "cstdio",
     "cstdarg", "cstdlib", "cstring", "ctime", "cmath", "deque", "functional",
     "map", "memory", "new", "string", "utility", "vector",
+    "sstream",
     "cstdbool", "stddef.h", "stdint.h", "stdio.h", "stdlib.h", "string.h",
     "time.h", "math.h", "ctype.h",
 }
@@ -117,6 +118,10 @@ ALLOW_FRAMEWORK_HEADERS = {
     "ui/apps/memo_page.h",
     # 家长留言板（微信留言 → 中转轮询 → 备忘）：纯逻辑，零 ESP 依赖
     "ui/apps/parent_board_model.h",
+    # 英语打卡（M1/M2）：纯逻辑模型 + 工具语义层 + 页面
+    "ui/apps/english_model.h",
+    "ui/apps/english_tools.h",
+    "ui/apps/english_page.h",
 }
 # 明确禁止（即便未来有人误加白名单也拦一道，用于醒目报错）
 FORBIDDEN_HINTS = (

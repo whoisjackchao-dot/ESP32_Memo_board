@@ -80,6 +80,14 @@
 - 文档：新增 ADR-P04（策略 A 覆盖）与 ADR-P05（Docker Compose 常驻），回填 ADR-P01–P03 实际验证状态；`10-delivery.md` 更新交付表/未交付项/Manifest SHA-256；`06-test-matrix.md` 新增 PB-BR-13。
 - 证明边界：纯本地静态/单元验证；不证明设备端编译通过、真机 NVS/HTTP 行为或 mini PC/微信内实际访问。
 
+### E-2026-12-28-09 英语打卡功能并入同一 main（T/D，2026-12-28）
+
+- 用户指示：把 `Xiaozhi-EnglishBuddy` 的 `feat/inkslate-english-checkin` 内容作为一个功能并入 `ESP32_Memo_board` 同一 `main`（非独立分支）。
+- 整合：以分支 `english-checkin/inkslate-overlay.patch`（基线 `0abbace`，与本仓库一致）做 `git apply --3way`，31 文件（英文打卡 App/工具/页面、MCP/串口命令、NVS store、模拟器/渲染/测试、审计白名单等），4 处冲突（`main/CMakeLists.txt`、`sim/CMakeLists.txt`、`control_plane.cc`、`audit_includes.py`）均为“双方各自追加条目”，手工合并保留家长留言板 + 英语打卡两者；同步带入 `docs/english-checkin.md`、`tools/english_mcp_sim.py`（调整根路径解析）、`english-checkin/`（backend + specs/plans + README）。
+- 验证（合并后）：宿主框架 **10726 checks, 0 failures**（overlay 的 Linux `ParseIntStrict` 饱和修复顺带消除原 2 个 volume 基线失败）；英语目标测试 **7392 checks, 0 failures**；sim core **346 checks, 0 failures**（含 MockMemo 覆盖 + MockEnglish）；MCP 软件模拟 **PASS（268 checks, 30 records）**；audit_format/includes/contract/build_config/secrets **全部 PASS**。
+- 未执行/边界：sim render 快照（需 LVGL/managed_components 未拉取）、后端 pytest（本机缺 fastapi 等依赖）、ESP-IDF 设备构建与真机验收（仍 BLOCKED）未验证；不宣称设备/真实云端通过。
+- 未发现既有测试回退；已推送至 `whoisjackchao-dot/ESP32_Memo_board` main。
+
 ## 收尾清单（阶段 6）
 
 - 工作区变更与基线提交：见 `10-delivery.md`；未提交、未推送、未发布。

@@ -13,6 +13,7 @@
 #include "ui/apps/calendar_page.h"
 #include "ui/apps/calendar_page.h"
 #include "ui/apps/dayview_page.h"
+#include "ui/apps/english_page.h"
 #include "ui/apps/hello_page.h"
 #include "ui/apps/home_page.h"
 #include "ui/apps/key_feedback_overlay.h"
@@ -102,6 +103,7 @@ public:
     rlcd_ui::WorldClockPage& worldclock() { return *worldclock_; }
     rlcd_ui::WeatherPage& weather() { return *weather_; }
     rlcd_ui::PicsPage& pics() { return *pics_; }
+    rlcd_ui::EnglishPage& english() { return *english_; }
     // 按键视觉反馈覆盖层（工单 54；与真机 ui_host 同款接线）
     rlcd_ui::KeyFeedbackOverlay& keyfb() { return *keyfb_; }
 
@@ -150,6 +152,7 @@ private:
     std::unique_ptr<rlcd_ui::WorldClockPage> worldclock_;
     std::unique_ptr<rlcd_ui::WeatherPage> weather_;
     std::unique_ptr<rlcd_ui::PicsPage> pics_;
+    std::unique_ptr<rlcd_ui::EnglishPage> english_;
     std::deque<std::function<void()>> queue_;  // executor 命令队列（UI 线程 drain）
 
     std::unique_ptr<rlcd_ui::KeyStateMachine> key_boot_;

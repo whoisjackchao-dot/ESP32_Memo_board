@@ -18,6 +18,7 @@
 #include "ui/host/control/command_registry.h"
 #include "ui/host/control/control_context.h"
 #include "ui/host/control/diag_commands.h"
+#include "ui/host/control/english_commands.h"
 #include "ui/host/control/memo_commands.h"
 #include "ui/host/control/music_commands.h"
 #include "ui/host/control/nav_commands.h"
@@ -67,6 +68,7 @@ void InitializeControlPlane(CustomLcdDisplay* display, UiRouter* router,
     control::RegisterClockCommands();     // clock
     control::RegisterWeatherCommands();   // weather
     control::RegisterDiagCommands();      // key/voicetrig/qstat/micmap/refgain/heapstat/heapdump
+    control::RegisterEnglishCommands();   // english（M2：串口本地等价命令）
 
     // ---- MCP 工具注册（顺序 = tools/list 顺序，与拆分前 RegisterMcpTools 一致）----
     control::RegisterNavMcpTools();       // self.ui.navigate / self.ui.home / self.ui.back
@@ -77,6 +79,7 @@ void InitializeControlPlane(CustomLcdDisplay* display, UiRouter* router,
     control::RegisterParentMcpTools();    // self.parent.status / self.parent.refresh
     control::RegisterClockMcpTools();     // self.clock.set_cities
     control::RegisterWeatherMcpTools();   // self.weather.refresh/set_city/update
+    control::RegisterEnglishMcpTools();   // self.english.open/today/answer/next/progress
 
     control::StartSerialConsole();
     ESP_LOGI(TAG, "控制面就绪：MCP self.ui.navigate/home/back + self.settings.get/set + "
@@ -84,8 +87,9 @@ void InitializeControlPlane(CustomLcdDisplay* display, UiRouter* router,
                   "self.memo.add/list/done/clear + "
                   "self.parent.status/refresh + "
                   "self.weather.refresh/set_city/update + "
-                  "串口 screen/home/back/settings/webcfg/cal/memo/parent/clock/weather/status/help"
-                  "（页面: %s）",
+                  "self.english.open/today/answer/next/progress + "
+                  "串口 screen/home/back/settings/webcfg/cal/memo/parent/clock/weather/"
+                  "english/status/help（页面: %s）",
              control::PageIdList().c_str());
 }
 

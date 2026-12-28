@@ -38,6 +38,7 @@
 #include "ui/host/qweather_client.h"  // QWeatherClient（工单 12 天气直连单例）
 #include "settings.h"  // NVS 包装
 #include "ui/apps/calendar_model.h"  // 日程排序/校验/迁移日解析（工单 10，契约唯一实现）
+#include "ui/apps/english_model.h"   // 英语打卡引擎/序列化（M1，纯逻辑）
 #include "ui/apps/memo_model.h"      // 备忘校验/格式化（工单 43，契约唯一实现）
 #include "ui/apps/menu_model.h"
 #include "ui/apps/menu_page.h"
@@ -1155,6 +1156,94 @@ private:
     bool cache_valid_ = false;
 };
 
+// ---------- 英语打卡 → NVS（M1：ns="english" key="state"；纯文本 v1 状态） ----------
+// 真机持久化包装：只新增 english/state 一个 NVS key，不改其它 App 的 key。
+// 线程：页面 250ms 轮询 / MCP 协议线程 / 串口控制面都会访问；互斥锁串行化读改写。
+// View/TodayTasks/Progress 的跨日计划重建只在内存发生（不写盘）；StartOrResume/
+// SetGrade/SubmitAnswer/Advance 成功后保存。损坏/未知版本回退默认并记日志。
+class NvsEnglishStore : public EnglishStore {
+public:
+    EnglishSnapshot View(int day_number) override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        EnsureLoadedLocked();
+        return engine_.View(day_number);
+    }
+    EnglishSnapshot StartOrResume(int day_number) override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        EnsureLoadedLocked();
+        const EnglishSnapshot s = engine_.StartOrResume(day_number);
+        SaveLocked();
+        return s;
+    }
+    bool SetGrade(int grade, int day_number) override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        EnsureLoadedLocked();
+        const bool ok = engine_.SetGrade(grade, day_number);
+        if (ok) SaveLocked();
+        return ok;
+    }
+    bool SubmitAnswer(int option_index, int day_number) override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        EnsureLoadedLocked();
+        const bool ok = engine_.SubmitAnswer(option_index, day_number);
+        if (ok) SaveLocked();
+        return ok;
+    }
+    bool Advance(int day_number) override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        EnsureLoadedLocked();
+        const bool ok = engine_.Advance(day_number);
+        if (ok) SaveLocked();
+        return ok;
+    }
+    std::vector<EnglishTaskSummary> TodayTasks(int day_number) override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        EnsureLoadedLocked();
+        return engine_.TodayTasks(day_number);
+    }
+    EnglishProgress Progress(int day_number) override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        EnsureLoadedLocked();
+        return engine_.Progress(day_number);
+    }
+    void ResetAll() override {
+        std::lock_guard<std::mutex> lock(mutex_);
+        engine_.ResetAll();
+        Settings english(kStoreNs, true);
+        english.EraseKey(kStoreKey);
+        cache_valid_ = false;
+    }
+
+private:
+    static constexpr const char* kStoreNs = "english";
+    static constexpr const char* kStoreKey = "state";
+
+    void EnsureLoadedLocked() {
+        if (cache_valid_) return;
+        Settings english(kStoreNs, false);
+        const std::string data = english.GetString(kStoreKey, "");
+        if (!data.empty() && !engine_.Deserialize(data)) {
+            ESP_LOGW(TAG, "english state invalid/version mismatch, fallback to default");
+            engine_.ResetAll();
+        }
+        cache_valid_ = true;
+    }
+
+    void SaveLocked() {
+        const std::string data = engine_.Serialize();
+        if (data.size() > static_cast<size_t>(EnglishLearningEngine::kStateMaxBytes)) {
+            ESP_LOGW(TAG, "english state size %u exceeds budget %d",
+                     static_cast<unsigned>(data.size()), EnglishLearningEngine::kStateMaxBytes);
+        }
+        Settings english(kStoreNs, true);
+        english.SetString(kStoreKey, data);
+    }
+
+    std::mutex mutex_;
+    EnglishLearningEngine engine_;
+    bool cache_valid_ = false;
+};
+
 }  // namespace
 
 LogSink* DeviceLog() { static EspLogSink instance; return &instance; }
@@ -1163,6 +1252,7 @@ WeatherProvider* DeviceWeather() { return &QWeatherClient::Instance(); }
 ParentBoardClient* DeviceParentBoard() { return &ParentBoardClient::Instance(); }
 CalendarStore* DeviceCalendar() { static NvsCalendarStore instance; return &instance; }
 MemoStore* DeviceMemo() { static NvsMemoStore instance; return &instance; }
+EnglishStore* DeviceEnglish() { static NvsEnglishStore instance; return &instance; }
 AudioControl* DeviceAudio() { static DeviceAudioControl instance; return &instance; }
 ClockProvider* DeviceClock() { static DeviceClockProvider instance; return &instance; }
 BatteryProvider* DeviceBattery() { static DeviceBatteryProvider instance; return &instance; }

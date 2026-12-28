@@ -50,7 +50,7 @@
   - `MemoModel::SelectParentOverwriteVictim` 纯函数（宿主可测，PB-UT-21）；
   - `MemoStore::AddParentMessage`：`NvsMemoStore` 同锁内“选淘汰项→删→追加→一次写 NVS”，保存失败不推进游标不丢旧项；`MockMemo` 同步（PB-UT-22/23）；
   - `PlanIngest` v2：满 8 不再 deferred，`free_slots` 仅保留兼容；游标推进到最后处理 seq/latest；
-  - 宿主 10726 checks（仅剩基线 2 失败）、sim core 339 checks（仅剩基线 1 失败）、桥接 15 tests OK、5 项审计全过。
+  - 宿主 10726 checks（0 failures）、sim core 346 checks（0 failures）、桥接 15 tests OK、5 项审计全过。
 - **mini PC 环境勘察**：⏳ **待用户提供**：OS（Linux/Windows）、局域网固定 IP、防火墙、8787 端口占用、开机自启方式。
 
 ### Phase 1（12-29）：mini PC 常驻 H5 —— **✅ 部署套件已就绪（Docker 方案，2026-12-28）**

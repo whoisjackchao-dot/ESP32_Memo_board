@@ -66,5 +66,5 @@
 
 | 项 | 结果 | 说明 |
 | --- | --- | --- |
-| 宿主基线 | 10549 checks, 2 failures（volume `99999999999` 期望 100 实得 70） | 变更前已失败；本次后 10726 checks 仍为同 2 项，无新增失败 |
-| sim core 基线 | 311 checks, 1 failure（`test_sim_core.cc:763 fp != nullptr` fixture 路径环境） | 变更前已失败；本次后 339 checks 仍为同 1 项 |
+| 宿主基线 | 10549 checks, 2 failures（volume `99999999999` 期望 100 实得 70） | 变更前已失败；Phase 0 后 10726 checks 仍为同 2 项；2026-12-28 合并英语打卡 overlay（Linux ParseIntStrict 饱和修复）后 **10726 checks, 0 failures** |
+| sim core 基线 | 311 checks, 1 failure（`test_sim_core.cc:763 fp != nullptr` fixture 路径环境） | 变更前已失败；合并英语打卡 overlay 后 **346 checks, 0 failures**（含 MockEnglish 新增用例） |

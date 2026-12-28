@@ -16,6 +16,8 @@ $sources = @(
     (Join-Path $boardDir 'ui\framework\key_state_machine.cc'),
     (Join-Path $boardDir 'ui\apps\calendar_model.cc'),
     (Join-Path $boardDir 'ui\apps\memo_model.cc'),
+    (Join-Path $boardDir 'ui\apps\english_model.cc'),
+    (Join-Path $boardDir 'ui\apps\english_tools.cc'),
     (Join-Path $boardDir 'ui\apps\music_model.cc'),
     (Join-Path $boardDir 'ui\apps\recorder_model.cc'),
     (Join-Path $boardDir 'ui\apps\wav_format.cc'),

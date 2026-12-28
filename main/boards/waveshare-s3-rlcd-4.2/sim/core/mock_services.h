@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "ui/apps/english_model.h"
 #include "ui/apps/music_model.h"
 #include "ui/apps/pomodoro_model.h"
 #include "ui/apps/recorder_model.h"
@@ -513,6 +514,13 @@ private:
     int add_count_ = 0;
 };
 
+// ---------- English：英语打卡 Mock（M1；与真机共用 EnglishLearningEngine 纯逻辑） ----------
+// 纯内存：不读写 NVS；可 ResetForDemo() 清空进度供浏览器/渲染测试多轮复用。
+class MockEnglish : public rlcd_ui::EnglishLearningEngine {
+public:
+    void ResetForDemo() { ResetAll(); }
+};
+
 // ---------- Pics：图片浏览 Mock（工单 17；SD 卡 = 内置 fixture JPEG） ----------
 // 数据源 = sim/core/pic_fixtures.cc 编译期 C 数组（photo 照片类 / lines 线稿类 /
 // tiny 极小图 / big 大图 / broken 损坏文件——scripts/generate_pic_fixtures.py 生成）。
@@ -576,6 +584,7 @@ struct MockServices {
     MockWebConfig webcfg;
     MockPics pics;
     MockMemo memo;          // 工单 43：备忘（主页右列 + 备忘 App 数据源）
+    MockEnglish english;    // M1：英语打卡（纯内存引擎）
 
     MockServices() : pomodoro(&clock), music(&clock), recorder(&clock) {}  // 引擎挂同一假时钟（拨钟即加速）
 };

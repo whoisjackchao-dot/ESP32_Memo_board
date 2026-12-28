@@ -12,7 +12,7 @@
 | 用户批准状态 | **已批准方向（2026-12-28，用户）**：家用 x86 mini PC 常驻 H5 中转 + 设备主动轮询；不包含刷机/公网部署/发布 |
 | 关联 | R02–R04、R06–R09、R13、M1/M3、G1/G4/G5 |
 | 回退条件 | 若用户要求“零中转/纯局域网直推”，需重新评审是否新增低功耗长连接或按需唤醒方案；**不自动退回 A 的常驻 httpd** |
-| 实际验证状态 | 中转 HTTP/契约测试：PASS（15 tests）；设备纯逻辑/宿主：PASS（10726 checks，仅基线 2 失败）；设备真机：未验证（B01） |
+| 实际验证状态 | 中转 HTTP/契约测试：PASS（15 tests）；设备纯逻辑/宿主：PASS（10726 checks, 0 failures）；设备真机：未验证（B01） |
 
 ## ADR-P02：中转提供多入口，但以“微信内 H5 + 通用 webhook”为默认可验证路径
 
@@ -54,7 +54,7 @@
 | 用户批准状态 | **已批准并定稿（2026-12-28，用户选 A）**；不包含刷机/真机验收 |
 | 关联 | R13、M2/M3、PB-UT-09/10/21/22/23、PB-HIL-03、契约 v2 §6/§7 |
 | 回退条件 | 若用户改选 B 或希望保留旧项供回看，只需调整 `SelectParentOverwriteVictim` 优先级（B 改为返回 0），存储/契约其余不变 |
-| 实际验证状态 | 宿主 10726 checks PASS（仅基线 2 失败）；sim core 339 checks PASS（仅基线 1 失败）；真机 NVS 并发/失败注入未验证（BLOCKED） |
+| 实际验证状态 | 宿主 10726 checks PASS（0 failures）；sim core 346 checks PASS（0 failures）；真机 NVS 并发/失败注入未验证（BLOCKED） |
 
 ## ADR-P05：家用 Linux mini PC 以 Docker Compose 常驻中转（2026-12-28 用户确认 Docker 可用）
 

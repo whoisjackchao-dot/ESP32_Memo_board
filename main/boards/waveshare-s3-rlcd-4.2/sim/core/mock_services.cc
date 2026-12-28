@@ -294,24 +294,10 @@ bool MockAudio::IsChatActive() {
     return chat_active_;
 }
 
-// ==================== MockChatFeed ====================
-namespace {
-// 脚本化演示对话时间线（9 秒一轮；模拟 ASR→LLM→TTS 全流程）。纯数据，无 LVGL 依赖。
-constexpr MockChatFeed::DemoStep kDemoScript[] = {
-    {0,    rlcd_ui::ChatState::kConnecting, "neutral",  nullptr,     nullptr},
-    {800,  rlcd_ui::ChatState::kListening,  "neutral",  nullptr,     nullptr},
-    {2000, rlcd_ui::ChatState::kListening,  "neutral",  "user",      "今天天气怎么样？"},
-    {2600, rlcd_ui::ChatState::kThinking,   "thinking", nullptr,     nullptr},
-    {3800, rlcd_ui::ChatState::kSpeaking,   "happy",    "assistant", "上海今天多云，12℃，体感只有 4℃，出门记得穿厚外套哦。"},
-    {6200, rlcd_ui::ChatState::kSpeaking,   "laughing", "assistant", "对了，明天有小雨，记得带伞，别学我上次淋成落汤鸡。"},
-    {9000, rlcd_ui::ChatState::kIdle,       "neutral",  nullptr,     nullptr},
-};
-constexpr size_t kDemoStepCount = sizeof(kDemoScript) / sizeof(kDemoScript[0]);
-
+// 表情图符号声明必须在匿名命名空间之外（C 链接）：放在匿名命名空间内会被赋予
+// 内部链接并名字修饰，Linux/GCC 链接不到 .c 里定义的 C 符号（Windows 基线未暴露；
+// 宿主渲染测试移植性修复，2026-12-28）。定义来自 xiaozhi-fonts 编译期 C 数组。
 #if defined(RLCD_SIM_MOCK_HAS_LVGL)
-// 表情图：xiaozhi-fonts 编译期 C 数组（emoji_*_32，与真机 assets 分区同源
-// twemoji；真机走 theme emoji_collection，模拟器直接引用符号，见 CMakeLists）。
-// 仅在 LVGL 可用时编译——阶段 1 纯逻辑测试无 LVGL，GetEmotionImage 返回 nullptr。
 extern "C" {
 extern const lv_image_dsc_t emoji_1f636_32;  // neutral
 extern const lv_image_dsc_t emoji_1f642_32;  // happy
@@ -335,7 +321,23 @@ extern const lv_image_dsc_t emoji_1f634_32;  // sleepy
 extern const lv_image_dsc_t emoji_1f61c_32;  // silly
 extern const lv_image_dsc_t emoji_1f644_32;  // confused
 }
+#endif
 
+// ==================== MockChatFeed ====================
+namespace {
+// 脚本化演示对话时间线（9 秒一轮；模拟 ASR→LLM→TTS 全流程）。纯数据，无 LVGL 依赖。
+constexpr MockChatFeed::DemoStep kDemoScript[] = {
+    {0,    rlcd_ui::ChatState::kConnecting, "neutral",  nullptr,     nullptr},
+    {800,  rlcd_ui::ChatState::kListening,  "neutral",  nullptr,     nullptr},
+    {2000, rlcd_ui::ChatState::kListening,  "neutral",  "user",      "今天天气怎么样？"},
+    {2600, rlcd_ui::ChatState::kThinking,   "thinking", nullptr,     nullptr},
+    {3800, rlcd_ui::ChatState::kSpeaking,   "happy",    "assistant", "上海今天多云，12℃，体感只有 4℃，出门记得穿厚外套哦。"},
+    {6200, rlcd_ui::ChatState::kSpeaking,   "laughing", "assistant", "对了，明天有小雨，记得带伞，别学我上次淋成落汤鸡。"},
+    {9000, rlcd_ui::ChatState::kIdle,       "neutral",  nullptr,     nullptr},
+};
+constexpr size_t kDemoStepCount = sizeof(kDemoScript) / sizeof(kDemoScript[0]);
+
+#if defined(RLCD_SIM_MOCK_HAS_LVGL)
 struct EmojiEntry {
     const char* name;
     const lv_image_dsc_t* dsc;

@@ -9,6 +9,9 @@
 
 namespace rlcd_ui {
 
+// 英语打卡服务接口定义在 ui/apps/english_model.h（apps 层）；framework 只前向声明指针。
+class EnglishStore;
+
 // ==================== Page ↔ Services：唯一新接缝 ====================
 // 页面只依赖以下抽象接口 + LVGL API（spec"架构与接缝"）。
 // - 真机绑定：ui/host/device_services.cc（NVS / Board / Application / QWeatherClient）

@@ -101,6 +101,7 @@ REQUIRED_PAGES = [
     "MenuPage", "HomePage", "MemoPage", "SettingsPage", "CalendarPage",
     "DayViewPage", "WorldClockPage", "WeatherPage", "PomodoroPage", "RecorderPage",
     "WebConfigPage", "HelloPage", "ListDemoPage", "MusicPage", "PicsPage",
+    "EnglishPage",
 ]
 # 工单 43：开机默认 = 主页仪表盘（启动页/常驻根页/对话页三位一体）
 BOOT_NAV_RE = re.compile(r"ExecuteNavigate\(\s*HomePage::kPageId\s*\)")

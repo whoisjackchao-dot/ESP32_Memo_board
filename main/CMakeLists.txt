@@ -172,6 +172,10 @@ if(CONFIG_BOARD_TYPE_WAVESHARE_S3_RLCD_4_2)
         "boards/waveshare-s3-rlcd-4.2/ui/apps/memo_page.cc"
         # 家长留言板（微信留言 → 自托管中转轮询 → 备忘/待机主页）：纯逻辑模型
         "boards/waveshare-s3-rlcd-4.2/ui/apps/parent_board_model.cc"
+        # 英语打卡（M1/M2）：纯逻辑模型 + 工具语义层 + 页面
+        "boards/waveshare-s3-rlcd-4.2/ui/apps/english_model.cc"
+        "boards/waveshare-s3-rlcd-4.2/ui/apps/english_tools.cc"
+        "boards/waveshare-s3-rlcd-4.2/ui/apps/english_page.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/qweather_client.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/parent_board_client.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/pic_store.cc"
@@ -193,6 +197,7 @@ if(CONFIG_BOARD_TYPE_WAVESHARE_S3_RLCD_4_2)
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/music_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/recorder_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/diag_commands.cc"
+        "boards/waveshare-s3-rlcd-4.2/ui/host/control/english_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/web_config_server.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/ui_host.cc"
     )

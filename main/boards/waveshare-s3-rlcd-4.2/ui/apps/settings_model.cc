@@ -68,24 +68,34 @@ bool EqIgnoreCase(const std::string& a, const char* b) {
     return true;
 }
 
-// 严格十进制整数解析（可带前导 '-'；空串/夹杂非数字/超 int 范围 → false）。
-// 工单 51（审计 P2）：atoi 对超 int 输入是 UB → strtol + 显式范围检查。设备
-// （ESP32）与宿主（MinGW）long 均为 32 位：超范围输入 strtol 饱和到
-// LONG_MAX/LONG_MIN，等同于 int 边界值进入调用方的 min/max 截断——确定性
-// 行为替代 UB；64 位 long 平台则由范围检查直接拒绝。
+// 严格十进制整数解析（可带前导 '-'；空串/夹杂非数字 → false；超 int32 范围
+// 饱和到 INT32_MIN/INT32_MAX 并返回 true，交由调用方按 min/max 截断）。
+// 工单 51（审计 P2）：atoi 对超 int 输入是 UB → 显式饱和解析。设备（ESP32）/
+// MinGW 的 32 位 long 原先由 strtol 饱和；Linux 64 位 long 直接拒绝会与设备
+// 行为分叉（Q13 平台一致性修复）——统一在平台无关实现里饱和，保证所有宿主
+// 对超范围输入得到相同结果（如 volume=99999999999 → 截断到 100）。
 bool ParseIntStrict(const std::string& s, int* out) {
     if (s.empty()) return false;
     size_t i = (s[0] == '-') ? 1 : 0;
     if (i >= s.size()) return false;
-    for (; i < s.size(); ++i) {
-        if (s[i] < '0' || s[i] > '9') return false;
+    for (size_t j = i; j < s.size(); ++j) {
+        if (s[j] < '0' || s[j] > '9') return false;
     }
-    const long v = std::strtol(s.c_str(), nullptr, 10);
-    // 32 位 long 平台（设备/MinGW）下 LONG_MIN/MAX 即 int32 界，比较恒假会触发
-    // -Wtype-limits：升 long long 再比较，64 位 long 平台则真实拦截越界
-    const long long w = static_cast<long long>(v);
-    if (w < -2147483648LL || w > 2147483647LL) return false;  // INT32 范围
-    *out = static_cast<int>(v);
+    long long v = 0;
+    bool overflow = false;
+    for (; i < s.size(); ++i) {
+        v = v * 10 + (s[i] - '0');
+        if (v > 2147483648LL) {
+            overflow = true;
+            break;
+        }
+    }
+    const bool neg = (s[0] == '-');
+    if (neg) {
+        *out = (overflow || v >= 2147483648LL) ? (-2147483647 - 1) : static_cast<int>(-v);
+    } else {
+        *out = (overflow || v > 2147483647LL) ? 2147483647 : static_cast<int>(v);
+    }
     return true;
 }
 

@@ -8,7 +8,7 @@
 | 门槛 | 判定标准 | 结果 | 证据 |
 | --- | --- | --- | --- |
 | G1 | 桥接服务单元/HTTP 测试全部通过（鉴权、超长、幂等、since、WxPusher、公众号回调、H5） | **PASS** | 15 tests OK（E-2026-12-28-01 + E-2026-12-28-08） |
-| G2 | 宿主新增用例全部通过，且既有失败仅为基线 2 项 | **PASS（附基线缺陷）** | Phase 0 v2 后 10726 checks, 2 failures（均为变更前既有 `volume` 溢出断言）；新增用例全部通过；sim core 339 checks 仅 1 基线失败 |
+| G2 | 宿主新增用例全部通过（既有基线失败已消除） | **PASS** | Phase 0 v2 后 10726 checks, 2 failures（仅既有 `volume` 溢出断言）；2026-12-28 合并英语打卡 overlay 修复 Linux ParseIntStrict 后 **10726 checks, 0 failures**；sim core **346 checks, 0 failures** |
 | G3 | include/contract/format/buildcfg 审计通过 | **PASS** | E-2026-12-28-03：includes 107 文件 0 违规；contract 通过；format 186 文件新增违例 0；buildcfg 6/6；secrets 追踪面 0 命中 + 新文件手工扫描 0 命中（扫描范围见证据日志） |
 | G4 | 设备固件在 ESP-IDF v5.5.6 下构建通过 | **BLOCKED** | E-2026-12-28-04：本机为 ESP-IDF 5.5.5，`set-target esp32s3` 组件下载在 `espressif/esp-sr` 停滞，未进入编译即终止并清理；无构建通过证据 |
 | G5 | 真机端到端（微信侧 3 条含 48 字节边界、断网补达、重启保留） | **BLOCKED** | 无真机、无真实微信凭据/公网 HTTPS；未执行（B01/B02） |

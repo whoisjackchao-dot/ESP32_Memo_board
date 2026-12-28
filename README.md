@@ -28,6 +28,7 @@
 - **QWeather 归属展示**：数据页（主页两态/天气数据态）提示行带右端 5×7 小字 `By QWeather`（归因随数据视图，引导/降级态隐藏）
 - **天气韧性**：端点级退避重试（2/3.5/5 分钟 + jitter、上限 3 轮、重试轮只拉失败端点、逐端点成功才覆盖）+ 任一端点成功即活刷新；`weather status` 可见连败计数；手动刷新全量清零逃生门
 - **Web 配置页加固**：QR 随机会话 token 闸门（无 token 读敏感/改全拒）+ 天气 Key GET 掩码 + 和风 host 官方域白名单（ADR-0002）
+- **英语打卡 App（M1/M2）**：打开即进入每日微任务（3–6 年级样本词库，新词学习卡 + 词义/语境/拼写小测 + 即时反馈 + 错题当天再练 + 自动打卡）；设备端 MCP `self.english.open/today/answer/next/progress` 与等价串口命令；纯本地、合成数据、无音频/真实用户数据（真机/真实 MCP 通联未验证）
 
 ## 🖥️ 没有硬件？浏览器直接玩
 
@@ -117,6 +118,7 @@ idf.py -p COMx flash
 ## 📖 文档
 
 - [docs/USER_MANUAL.md](docs/USER_MANUAL.md) —— 用户手册（开箱/配网/按键/9 App/语音指令大全/串口命令/Web 配置/SD 目录/FAQ）
+- [docs/english-checkin.md](docs/english-checkin.md) —— 英语打卡 App（M1/M2）：页面键位、MCP/串口契约、测试命令与明确限制
 - [main/boards/waveshare-s3-rlcd-4.2/README.md](main/boards/waveshare-s3-rlcd-4.2/README.md) —— 板级开发文档
 - [main/boards/waveshare-s3-rlcd-4.2/ui/README.md](main/boards/waveshare-s3-rlcd-4.2/ui/README.md) —— UI 框架架构（页面契约/锁模型/新增 App 指南）
 - [main/boards/waveshare-s3-rlcd-4.2/sim/README.md](main/boards/waveshare-s3-rlcd-4.2/sim/README.md) —— 模拟器（WASM/SDL、测试体系）

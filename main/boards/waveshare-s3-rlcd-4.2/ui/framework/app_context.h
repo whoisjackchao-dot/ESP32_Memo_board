@@ -23,6 +23,7 @@ struct AppContext {
     WebConfigControl* webcfg = nullptr;  // 工单 08：Web 配置服务开关/URL/倒计时
     PicsProvider* pics = nullptr;  // 工单 17：图片浏览（SD JPEG 列表 + 解码）
     MemoStore* memo = nullptr;     // 工单 43：备忘（轻量待办清单）
+    EnglishStore* english = nullptr;  // 英语打卡：英文词库/调度/打卡（english_model.h）
     LogSink* log = nullptr;
 };
 

@@ -8,7 +8,13 @@ $boardDir = (Resolve-Path (Join-Path $testsDir '..\..')).Path
 $repoRoot = (Resolve-Path (Join-Path $boardDir '..\..\..')).Path
 
 $exe = Join-Path $env:TEMP 'rlcd_ui_fw_test.exe'
+$engExe = Join-Path $env:TEMP 'rlcd_english_test.exe'
 $mainDir = (Resolve-Path (Join-Path $boardDir '..\..')).Path
+$engSources = @(
+    (Join-Path $boardDir 'ui\apps\english_model.cc'),
+    (Join-Path $boardDir 'ui\apps\english_tools.cc'),
+    (Join-Path $boardDir 'ui\tests\test_english.cc')
+)
 $sources = @(
     (Join-Path $boardDir 'ui\framework\page_registry.cc'),
     (Join-Path $boardDir 'ui\framework\ui_router.cc'),
@@ -50,6 +56,12 @@ $env:RLCD_WAV_SAMPLES = Join-Path $repoRoot 'test\testfile\record'
 & $exe
 $testExit = $LASTEXITCODE
 
+Write-Host "`n== 英语打卡 M1/M2 目标测试 ==" -ForegroundColor Cyan
+& g++ -std=c++17 -Wall -Wextra -Werror -I $boardDir @engSources -o $engExe
+if ($LASTEXITCODE -ne 0) { Write-Host "英语测试编译失败" -ForegroundColor Red; exit 1 }
+& $engExe
+$engExit = $LASTEXITCODE
+
 Write-Host "`n== include 审计 ==" -ForegroundColor Cyan
 python (Join-Path $testsDir 'audit_includes.py')
 $auditExit = $LASTEXITCODE
@@ -62,9 +74,9 @@ Write-Host "`n== 构建配置持久化审计（工单 31：QR 开关载体守门
 python (Join-Path $testsDir 'audit_build_config.py')
 $buildCfgExit = $LASTEXITCODE
 
-if ($testExit -eq 0 -and $auditExit -eq 0 -and $contractExit -eq 0 -and $buildCfgExit -eq 0) {
-    Write-Host "`n全部通过：宿主测试 + include 审计 + contract 审计 + 构建配置审计" -ForegroundColor Green
+if ($testExit -eq 0 -and $engExit -eq 0 -and $auditExit -eq 0 -and $contractExit -eq 0 -and $buildCfgExit -eq 0) {
+    Write-Host "`n全部通过：宿主测试 + 英语打卡测试 + include 审计 + contract 审计 + 构建配置审计" -ForegroundColor Green
     exit 0
 }
-Write-Host "`n存在失败（test=$testExit audit=$auditExit contract=$contractExit buildcfg=$buildCfgExit）" -ForegroundColor Red
+Write-Host "`n存在失败（test=$testExit english=$engExit audit=$auditExit contract=$contractExit buildcfg=$buildCfgExit）" -ForegroundColor Red
 exit 1

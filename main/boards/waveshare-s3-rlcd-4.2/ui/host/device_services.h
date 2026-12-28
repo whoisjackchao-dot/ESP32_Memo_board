@@ -9,6 +9,7 @@
 //
 // 每个函数返回进程生命周期有效的单例指针（惰性构造，无全局构造顺序问题）。
 // 模拟器（工单 03）提供同接口的 Mock 绑定，页面代码零改动切换。
+#include "ui/apps/english_model.h"  // EnglishStore（英语打卡 M1/M2 数据源）
 #include "ui/apps/music_model.h"  // MusicSource / MusicFeed（工单 15 音乐页数据源）
 #include "ui/apps/pomodoro_model.h"  // PomodoroSource（工单 13 番茄钟页数据源）
 #include "ui/apps/recorder_model.h"  // RecorderSource（工单 16 录音机页数据源）
@@ -32,6 +33,7 @@ WeatherProvider* DeviceWeather();  // → QWeatherClient 缓存（和风直连�
 ParentBoardClient* DeviceParentBoard();  // → 家长留言板后台轮询客户端（单例）
 CalendarStore* DeviceCalendar();   // → NVS JSON 日程（工单 10：ns="calendar"，含旧 memo 一次性迁移）
 MemoStore* DeviceMemo();           // → NVS JSON 备忘（工单 43：ns="memo"，轻量待办 ≤8 条）
+EnglishStore* DeviceEnglish();     // → NVS 英语打卡状态（ns="english" key="state"）
 AudioControl* DeviceAudio();       // → AudioCodec 音量 + Application 对话控制
 ChatFeed* DeviceChatFeed();        // → Application 状态机 + SetChatMessage/SetEmotion 桥接（工单 06）
 ClockProvider* DeviceClock();      // → esp_timer 单调钟 + time/TZ 墙钟
