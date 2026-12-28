@@ -3,7 +3,7 @@
 期望数据（test/host/lunar/expected_data.inc）。
 
 期望值机械转录自权威数据文件（不经本模块推导），避免人工二次转录错误。
-自写实现，MIT 许可，随 xiaozhi-esp32。
+自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。
 
 用法: python gen_test_data.py   （在 tools/ 目录下运行，重新生成 .inc）
 """

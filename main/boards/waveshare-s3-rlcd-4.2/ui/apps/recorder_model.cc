@@ -1,5 +1,5 @@
 // 录音机纯逻辑（工单 16，宿主可测；断言见 ui/tests/test_framework.cc）。
-// WAV 头字节序为 RIFF 规范小端；本实现自写（MIT），不来自任何 GPL 项目。
+// WAV 头字节序为 RIFF 规范小端；本实现自写（MITNC-1.0），不来自任何 GPL 项目。
 #include "ui/apps/recorder_model.h"
 
 #include <cstdio>

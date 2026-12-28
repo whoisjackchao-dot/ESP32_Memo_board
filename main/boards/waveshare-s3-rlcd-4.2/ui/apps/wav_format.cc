@@ -3,7 +3,7 @@
 // fmt-before-data、奇数 pad）；截断钳制算式已按工单 51（审计 P2）改为 u64
 // 全程式（旧 u32 相加含回绕，畸形大 size 可绕过钳制）；输入源抽象为 FILE/内存
 // 两个轻量 Source（无虚函数/无 std::function，模板双实例化，设备与宿主同源）。
-// 字节序为 RIFF 规范小端；本实现自写（MIT），不来自任何 GPL 项目。
+// 字节序为 RIFF 规范小端；本实现自写（MITNC-1.0），不来自任何 GPL 项目。
 #include "ui/apps/wav_format.h"
 
 #include <cstring>

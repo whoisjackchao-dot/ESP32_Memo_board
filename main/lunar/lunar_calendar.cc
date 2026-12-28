@@ -1,4 +1,4 @@
-// 自写实现，MIT 许可，随 xiaozhi-esp32。
+// 自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。
 // 纯函数历法模块实现：农历表查表 + 节气天文计算（详见 lunar_calendar.h）。
 #include "lunar/lunar_calendar.h"
 

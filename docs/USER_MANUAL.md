@@ -321,6 +321,6 @@ python -c "from PIL import Image; im=Image.open('输入.jpg'); im.convert('RGB')
 
 - 页面/状态截图集：[`screenshots/`](screenshots/)（01 主菜单滑动 … 33 按键反馈双击）。
 - 固件与分区：app 双槽各 6MiB（当前占用约 78%）、assets 3.875MiB；OTA 双槽保留。
-- 许可：MIT（随 xiaozhi-esp32）；图形资产来自公有领域素材；未含任何 GPL 代码。
+- 许可：MITNC-1.0（随 xiaozhi-esp32）；图形资产来自公有领域素材；未含任何 GPL 代码。
 
 **手册版本：2026-12-12（工单 38/39 · 媒体支持矩阵 + check_media.py 自查工具）**

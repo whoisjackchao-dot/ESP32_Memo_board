@@ -1,4 +1,4 @@
-// 自写实现，MIT 许可，随 xiaozhi-esp32。
+// 自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。
 // 太阳位置纯函数实现（工单 45）。算法：截断 VSOP87D（solar_terms_data.h，
 // 与 lunar_calendar.cc 节气引擎同源数据）→ 视黄经 λ；黄道→赤道坐标（真
 // 黄赤交角）→ 赤经 α / 赤纬 δ；GMST − α → 格林尼治时角 → 直射点经度。

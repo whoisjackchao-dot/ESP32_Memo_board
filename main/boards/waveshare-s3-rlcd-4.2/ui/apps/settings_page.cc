@@ -383,7 +383,7 @@ void SettingsPage::ShowInfoView() {
         info_lines_[0] = "固件版本 v" + ver;
         info_lines_[1] = "Waveshare ESP32-S3-RLCD-4.2";
         info_lines_[2] = "400x300 1-bit 反射屏";
-        info_lines_[3] = "xiaozhi-esp32 fork (MIT)";
+        info_lines_[3] = "xiaozhi-esp32 fork (MITNC-1.0)";
     }
 
     for (int i = 0; i < kInfoLines; ++i) {

@@ -1,4 +1,4 @@
-// 自写实现，MIT 许可，随 xiaozhi-esp32。
+// 自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。
 // 生成文件——请勿手改。由 test/host/lunar/tools/gen_data.py 生成：
 // 定朔（Meeus《Astronomical Algorithms》第 49 章）+ 定气（截断 VSOP87D
 // 太阳视黄经 + IAU-1980 章动主项 + 光行差）+ Espenak-Meeus ΔT，

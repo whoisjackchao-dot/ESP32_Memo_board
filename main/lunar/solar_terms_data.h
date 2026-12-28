@@ -1,4 +1,4 @@
-// 自写实现，MIT 许可，随 xiaozhi-esp32。
+// 自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。
 // 生成文件——请勿手改。由 test/host/lunar/tools/gen_data.py 生成。
 // 截断 VSOP87D 地球黄经/日地距离序列（项格式 {A, B, C}，
 // 项值 = A*cos(B + C*tau)，tau = J2000 起儒略千年数；

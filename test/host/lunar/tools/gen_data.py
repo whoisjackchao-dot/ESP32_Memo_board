@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """农历表 / 节气数据生成与验证工具（开发期工具，不进固件）。
 
-自写实现，MIT 许可，随 xiaozhi-esp32。所用天文算法与常数均为公开出版的
+自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。所用天文算法与常数均为公开出版的
 通用历法知识（事实数据，非 GPL 代码）：
 - 太阳视黄经: 截断 VSOP87D 地球序列（vsop_trunc.py，源出 VSOP87/
   Bretagnon & Francou，转引自 pyplanets 文档；NREL SPA 同量级精度）
@@ -485,7 +485,7 @@ def main():
 
     # lunar_table.h
     lines = []
-    lines.append("// 自写实现，MIT 许可，随 xiaozhi-esp32。")
+    lines.append("// 自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。")
     lines.append("// 生成文件——请勿手改。由 test/host/lunar/tools/gen_data.py 生成：")
     lines.append("// 定朔（Meeus《Astronomical Algorithms》第 49 章）+ 定气（截断 VSOP87D")
     lines.append("// 太阳视黄经 + IAU-1980 章动主项 + 光行差）+ Espenak-Meeus ΔT，")
@@ -538,7 +538,7 @@ def main():
 
     # solar_terms_data.h（与 vsop_trunc.py 相同的截断 VSOP87D 表）
     lines = []
-    lines.append("// 自写实现，MIT 许可，随 xiaozhi-esp32。")
+    lines.append("// 自写实现，MITNC-1.0 许可，随 xiaozhi-esp32。")
     lines.append("// 生成文件——请勿手改。由 test/host/lunar/tools/gen_data.py 生成。")
     lines.append("// 截断 VSOP87D 地球黄经/日地距离序列（项格式 {A, B, C}，")
     lines.append("// 项值 = A*cos(B + C*tau)，tau = J2000 起儒略千年数；")

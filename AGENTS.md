@@ -1,6 +1,6 @@
 # AGENTS.md
 
-InkSlate（墨石板）——xiaozhi-esp32 在 Waveshare ESP32-S3-RLCD-4.2（400×300 1-bit 反射屏 ST7305）上的 App 化 UI 重构。交互风格参考 hookby/waveshare-rlcd-mic，代码全部自写（保持 MIT，禁止从 GPL 项目搬码）。
+InkSlate（墨石板）——xiaozhi-esp32 在 Waveshare ESP32-S3-RLCD-4.2（400×300 1-bit 反射屏 ST7305）上的 App 化 UI 重构。交互风格参考 hookby/waveshare-rlcd-mic，代码全部自写（保持 MITNC-1.0，禁止从 GPL 项目搬码）。
 
 > 本文件是 AI 辅助开发（agent harness）约定文档。文中"工单 NN"指开发期 issue tracker（`.scratch/`，目录懒创建、不随仓库分发，见 `docs/agents/issue-tracker.md`）。
 
