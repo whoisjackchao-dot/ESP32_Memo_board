@@ -444,7 +444,7 @@ AI 对话页 + 天气 App + 世界时钟 + 月历（农历/节气/日程）+ 设
 
 ## 许可证
 
-MIT（随 xiaozhi-esp32）。图形资产来自公有领域素材离线生成；农历/节气算法自写；
+本项目原创代码以 MITNC-1.0 发布（见 [LICENSE](../../../LICENSE)）；源自 xiaozhi-esp32 的部分仍适用其 MIT 许可（见 [LICENSE-xiaozhi-esp32](../../../LICENSE-xiaozhi-esp32)）。图形资产来自公有领域素材离线生成；农历/节气算法自写；
 未从任何 GPL 项目移植代码。
 
 ---

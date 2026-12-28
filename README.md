@@ -187,7 +187,7 @@ idf.py -p COMx flash
 
 ## 🙏 致谢与许可
 
-**MIT License**（见 [LICENSE](LICENSE)）。
+**MITNC-1.0 License**（见 [LICENSE](LICENSE)）。源自 xiaozhi-esp32 的部分仍适用其 MIT 许可，见 [LICENSE-xiaozhi-esp32](LICENSE-xiaozhi-esp32)。
 
 - 基于 [xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)（Terrence / 78 及全体贡献者，MIT）；板级支持源自 [ZhouhaoJiang/xiaozhi-esp32](https://github.com/ZhouhaoJiang/xiaozhi-esp32) 分支
 - [GNU Unifont](https://unifoundry.com/unifont/) 16.0.04 点阵字体（© Roman Czyborra et al.，OFL-1.1 / GPLv2+字体嵌入例外；字形位图作为数据嵌入，见 `main/boards/waveshare-s3-rlcd-4.2/assets/unifont/`）
