@@ -40,6 +40,6 @@
 - 本次完成：桥接服务（15 tests OK）；设备纯逻辑/备忘来源/配置/策略 A 覆盖（宿主 10726 checks，仅既有 2 失败）；sim core 339 checks（仅既有 1 失败）；include/contract/format/buildcfg/secrets 审计通过；文档与契约 v2 交付；Phase 1 Docker 部署套件就绪（部署顺延）
 - 本次未完成：设备固件构建（E-04：esp-sr 组件下载停滞，IDF 版本 5.5.5≠5.5.6）；真机刷写/待机显示/NVS/断网补达/内存；真实微信通道与公网部署
 - 下一步：在 ESP-IDF v5.5.6 组件齐备环境执行 `idf.py set-target esp32s3`、按 AGENTS 追加板型 5 行、`idf.py build`；获授权后按 `06-test-matrix.md` PB-HIL-* 验收
-- 待用户决定：Q05 后续是否授权刷机/公网部署/发布（当前明确先不刷机）；Q07 是否需公众号安全/兼容模式；Phase 1 需用户提供 mini PC 的访问方式/系统信息（Linux/Windows）
+- 待用户决定：Q05 后续是否授权刷机/公网部署/Release（当前明确先不刷机）；Q07 是否需公众号安全/兼容模式；Phase 1 待拿到 mini PC（Linux+Docker、可 ssh）后部署；已推送：`https://github.com/whoisjackchao-dot/ESP32_Memo_board` main
 - 不要重复询问：本次已授权在本地仓库分析与实现该功能；不授权刷机、发布、调用付费服务
 - 已知不可信：上游同类项目声明不等于本项目实测；本机宿主/桥接测试不等于 ESP32 真机运行；`dependencies.lock` 已恢复原值，构建目录已清理

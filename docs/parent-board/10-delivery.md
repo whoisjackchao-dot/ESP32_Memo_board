@@ -46,7 +46,7 @@ python3 scripts/audit_secrets.py
 ## 版本标识
 
 - 基线提交：`0abbace5bec871254310fa74de018b6c5c4faa55`（`Sheldo-G/inkslate` main，2026-12-28 clone）
-- 本次为工作区改动（22 个受跟踪文件修改 + 8 个新增文件/目录，`git status --short` 共 30 项），**未提交、未打 tag、未发布**。
+- 本次工作区改动已提交为 `ea080d0`（50 files changed, +3768/−26）并**推送到 `https://github.com/whoisjackchao-dot/ESP32_Memo_board` 的 `main`**（2026-12-28，用户授权；远端原占位 Initial commit 被本项目完整历史替换）；**未打 tag、未发布 Release**。
 - `dependencies.lock` 在构建尝试中被组件管理器改写为 IDF 5.5.5，已恢复为基线（不纳入交付）；`build/`、`managed_components/`、`sdkconfig`、`secret_config.h` 清理完毕。
 
 ## Manifest（SHA-256，2026-12-28 工作区内容）
