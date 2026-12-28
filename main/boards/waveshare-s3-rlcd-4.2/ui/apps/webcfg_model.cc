@@ -3,6 +3,8 @@
 
 #include <cstring>
 
+#include "ui/apps/parent_board_model.h"  // 家长留言板 URL/令牌校验（三通道同一闸门）
+
 #include "ui/apps/settings_model.h"  // 值类 key 分类的单一事实来源（同一校验路径）
 #include "ui/apps/weather_model.h"   // 工单 60 S-06：和风 host 官方域白名单（写入闸）
 
@@ -45,6 +47,13 @@ const WebConfigModel::TextKey kTextKeys[] = {
     {"clock.city1", "ui", "clock.city1", 64, false},
     {"clock.city2", "ui", "clock.city2", 64, false},
     {"clock.city3", "ui", "clock.city3", 64, false},
+    // 家长留言板（ns="parent" 独立命名空间；token 秘密类，只回掩码）：
+    //   parent.url     中转基址（归一化落盘：scheme/host 小写、去尾 '/'）
+    //   parent.token   设备轮询令牌（8..64 可打印 ASCII）
+    //   parent.enabled "1"/"0"（空=关闭）
+    {"parent.url", "parent", "url", 160, false},
+    {"parent.token", "parent", "token", 64, true},
+    {"parent.enabled", "parent", "enabled", 1, false},
 };
 
 constexpr size_t kTextKeyCount = sizeof(kTextKeys) / sizeof(kTextKeys[0]);
@@ -320,6 +329,26 @@ bool WebConfigModel::SetTextValue(SettingsStore* store, const char* web_key,
                         trimmed + "'。" + WeatherHostAllowedHint());
         }
         stored = normalized;  // 落盘归一化形（剥 scheme/路径 + 小写），消费方零解析
+    }
+    // 家长留言板写入闸（Web/串口/MCP 三通道同一函数）：URL 归一化 + 令牌/开关校验。
+    // 空值一律放行 = 清除对应配置；非法值拒绝且不触碰旧值。
+    if (std::strcmp(tk->web_key, ParentBoardModel::kWebKeyUrl) == 0 && !trimmed.empty()) {
+        std::string normalized;
+        std::string reason;
+        if (!ParentBoardModel::NormalizeBaseUrl(trimmed, &normalized, &reason)) {
+            return fail(std::string("parent.url 无效，已拒绝写入：") + reason);
+        }
+        stored = normalized;
+    } else if (std::strcmp(tk->web_key, ParentBoardModel::kWebKeyToken) == 0 &&
+               !trimmed.empty()) {
+        if (!ParentBoardModel::ValidateToken(trimmed)) {
+            return fail("parent.token 无效：需 8..64 位可打印 ASCII 且不含空白");
+        }
+    } else if (std::strcmp(tk->web_key, ParentBoardModel::kWebKeyEnabled) == 0 &&
+               !trimmed.empty()) {
+        if (trimmed != "0" && trimmed != "1") {
+            return fail("parent.enabled 仅接受 1（启用）/0（关闭）或空（清除）");
+        }
     }
     store->SetString(tk->ns, tk->nvs_key, stored);
     return true;

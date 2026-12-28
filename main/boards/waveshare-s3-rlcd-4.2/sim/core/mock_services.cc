@@ -1105,12 +1105,42 @@ std::vector<rlcd_ui::MemoItem> MockMemo::List() {
 }
 
 bool MockMemo::Add(const std::string& content) {
+    return AddFrom(content, rlcd_ui::MemoItem::kSourceUser);
+}
+
+bool MockMemo::AddFrom(const std::string& content, int source) {
     if (!rlcd_ui::MemoModel::CanAdd(items_, content.c_str())) {
         return false;
     }
     rlcd_ui::MemoItem item;
     item.content = rlcd_ui::MemoModel::TrimContent(content);
     item.done = false;
+    item.source = (source == rlcd_ui::MemoItem::kSourceParent)
+                      ? rlcd_ui::MemoItem::kSourceParent
+                      : rlcd_ui::MemoItem::kSourceUser;
+    items_.push_back(item);
+    ++add_count_;
+    return true;
+}
+
+bool MockMemo::AddParentMessage(const std::string& content, rlcd_ui::MemoItem* evicted) {
+    if (!rlcd_ui::MemoModel::ValidateContent(content.c_str())) {
+        return false;
+    }
+    if (items_.size() >= rlcd_ui::MemoModel::kMaxItems) {
+        const int victim = rlcd_ui::MemoModel::SelectParentOverwriteVictim(items_);
+        if (victim < 0) {
+            return false;
+        }
+        if (evicted != nullptr) {
+            *evicted = items_[static_cast<size_t>(victim)];
+        }
+        items_.erase(items_.begin() + static_cast<long>(victim));
+    }
+    rlcd_ui::MemoItem item;
+    item.content = rlcd_ui::MemoModel::TrimContent(content);
+    item.done = false;
+    item.source = rlcd_ui::MemoItem::kSourceParent;
     items_.push_back(item);
     ++add_count_;
     return true;

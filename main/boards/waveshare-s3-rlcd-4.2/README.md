@@ -132,7 +132,7 @@
 
 ---
 
-## AI 语音工具（MCP，AI 可见共 25 个）
+## AI 语音工具（MCP，AI 可见共 27 个）
 
 语音、串口、Web 三通道同分发（spec 用户故事 43）。`self.*` 工具全清单：
 
@@ -159,6 +159,8 @@
 | `self.weather.refresh` | — | 手动触发和风直连刷新（后台执行不阻塞） |
 | `self.weather.set_city` | `city` | 设置天气城市（GeoAPI 重解析 + NVS 持久化） |
 | `self.weather.update` | `city`,`text`,`temp`[,`update_time`] | AI 覆盖入口：把 AI 查到的天气直接写上屏 |
+| `self.parent.status` | — | 家长留言板状态（开关/配置/中转/游标/计数/最近错误；不含令牌与留言正文） |
+| `self.parent.refresh` | — | 立即请求后台拉取家长留言（写入备忘并刷新待机主页） |
 
 ### 番茄钟 / 系统（板级注册）
 
@@ -172,15 +174,16 @@
 | `self.disp.network` | — | 重新配网 |
 | `self.disp.switch` | `mode`: music/weather/pomodoro | 兼容入口，等价 `self.ui.navigate` |
 
-### xiaozhi 核心自带（计入 25）
+### xiaozhi 核心自带（计入 27）
 
 `self.get_device_status`、`self.audio_speaker.set_volume(volume 0-100)`、
 `self.music.play_url(url,title,artist,lyric,lyric_url)`（AI 推流音乐，自动切音乐页）、
 `self.screen.set_theme`。
 
 > 另有 7 个 `user_only` 工具（reboot / upgrade_firmware / screen.snapshot 等）仅供
-> xiaozhi.me 服务端管理通道，不出现在 AI 的 tools/list（25 个，5 页分页）里。
-> 工单 18 真机核对：8+6+3+4+4=25（含工单 30 的 self.ui.home 与兼容入口 self.disp.switch）。
+> xiaozhi.me 服务端管理通道，不出现在 AI 的 tools/list（27 个，5 页分页）里。
+> 工单 18 真机核对基线为 25；家长留言板新增 self.parent.status/refresh 两个后为 27
+>（含工单 30 的 self.ui.home 与兼容入口 self.disp.switch）。
 
 ---
 
@@ -199,6 +202,7 @@ USB-Serial-JTAG 口静默行监听：直接发命令行，回显以 `ControlPlan
 | `weather [status\|city [名]\|refresh\|set <city> <text> <temp> [time]\|key <值>\|host <值>]` | 天气状态/城市/刷新/AI 覆盖写入/Key/Host |
 | `pomo start [分钟] [0\|1]` / `pause` / `stop` / `status` | 番茄钟 |
 | `webcfg on\|off\|status\|selftest` | Web 配置服务开关与状态 |
+| `parent status` / `parent on\|off` / `parent url <地址>` / `parent token <令牌>` / `parent poll` | 家长留言板：中转地址/设备令牌/启用开关（NVS `parent.*`，与 Web 同一校验）；`poll` 立即拉取；令牌不回显 |
 | `key <boot\|user> <down\|up>` | 远程按键原始事件注入（验收脚本用；down 后延时再 up 可模拟长按/双击） |
 | `voicetrig [文本]` | 远程触发语音会话/TTS（音频链路验收） |
 | `qstat` | 音频队列水位快照 |
@@ -224,7 +228,7 @@ USB-Serial-JTAG 口静默行监听：直接发命令行，回显以 `ControlPlan
    本次服务窗口的**会话令牌**（`?t=`），扫码即自动持证；手动输入屏显地址只能打开
    静态页面，读写配置的请求一律 403（工单 60）。
 3. 页面覆盖：WiFi 凭据、天气 Key/Host/城市、世界时钟三城市、音量/对比度/时区/小时制、
-   日程批量增删、备忘批量编辑、固件信息、远程重启。
+   日程批量增删、备忘批量编辑、家长留言板（中转地址/设备令牌/启用开关）、固件信息、远程重启。
 4. **10 分钟无请求自动关闭**；仅限局域网访问（用完即关不留尾巴）。**工单 60 加固**
    （处置与理由见 `docs/adr/0002-webcfg-config-plane-hardening.md`）：
    ① 全部 `/api/*` 端点需扫码得到的会话令牌，无/错令牌 → 403（CSRF 顺带消解）；
@@ -405,7 +409,8 @@ python scripts/rlcd_serial_capture.py --port COM10 --seconds 45 --out boot.log -
 | 屏幕太淡/太深 | `settings set contrast 13..21`（VCOM，越高越深，缺省 17） |
 | 低电量弹窗 | 放电 <20% 弹出（浮于所有页面之上）+ 提示音；回升 ≥25% 或充电自动隐藏 |
 | WiFi 连不上 | 语音/串口 `settings set wifi reconfig` 重新配网；仅支持 2.4GHz |
-| 连不上服务器 | `status` + 日志看 MQTT；工具面 `tools/list` 应为 25 个（5 页分页） |
+| 连不上服务器 | `status` + 日志看 MQTT；工具面 `tools/list` 应为 27 个（5 页分页） |
+| 家长留言收不到/不显示 | `parent status` 看开关/配置/最近错误；确认已部署 `tools/parent_board_bridge` 且设备可达、令牌一致；待机页显示“家· ”前缀；备忘满 8 条时按策略 A 自动覆盖旧项（最旧家长留言→最旧已完成普通→最旧未完成普通，`parent status` 显示“覆盖旧留言”计数） |
 | 跑串口脚本后设备重启 | 预期：PC 端脚本**关闭串口**的瞬间 Windows 驱动复位本机 USB-Serial-JTAG（工单 18 实测三次秒级对齐）；非固件缺陷，人工使用不受影响 |
 
 ---

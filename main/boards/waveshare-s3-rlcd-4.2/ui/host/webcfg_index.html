@@ -204,6 +204,28 @@ ul.saved .rm { color:var(--bad); background:none; border:none; padding:2px 6px; 
 </div>
 
 <div class="card">
+  <h2>家长留言板（微信留言）</h2>
+  <p class="hint">设备每隔约 20 秒从「家长留言板中转」拉取留言，写入备忘并显示在待机主页（家长留言带「家· 」前缀并优先显示）。<br>
+  需先在家庭内网或公网部署 <code>tools/parent_board_bridge</code>；家长在微信中打开中转提供的留言链接即可发送。</p>
+  <div class="row">
+    <label>中转地址</label>
+    <input type="text" id="parent_url" placeholder="http://192.168.1.10:8787" autocomplete="off">
+  </div>
+  <div class="row">
+    <label>设备令牌</label>
+    <input type="password" id="parent_token" placeholder="与中转 device-token 一致（留空 = 不修改）" autocomplete="off">
+  </div>
+  <div class="row">
+    <label>启用</label>
+    <input type="checkbox" id="parent_enabled" style="width:auto;flex:0 0 auto">
+    <span class="meta">启用后后台自动拉取</span>
+    <button class="pri" onclick="saveParent()">保存家长留言设置</button>
+  </div>
+  <p class="hint">写入 NVS parent.url / parent.token / parent.enabled；令牌只写不读（设备只回掩码）。
+  地址仅接受 http:// 或 https://；内网 HTTP 会明文传输令牌，公网请使用 HTTPS。</p>
+</div>
+
+<div class="card">
   <h2>固件与重启</h2>
   <div class="meta" id="fwinfo">加载中…</div>
   <div class="row" style="margin-top:10px;margin-bottom:0">
@@ -318,6 +340,15 @@ async function loadAll() {
     $("c1").value = x["clock.city1"] || "";
     $("c2").value = x["clock.city2"] || "";
     $("c3").value = x["clock.city3"] || "";
+    // 家长留言板：令牌秘密类，输入框留空 = 不修改
+    const ptSec = (d.secrets || {})["parent.token"] || {};
+    parentTokenMasked = ptSec.masked || "";
+    $("parent_url").value = x["parent.url"] || "";
+    $("parent_enabled").checked = x["parent.enabled"] === "1";
+    $("parent_token").value = "";
+    $("parent_token").placeholder = ptSec.configured
+      ? "已配置 " + parentTokenMasked + "（留空 = 不修改）"
+      : "与中转 device-token 一致";
     // WiFi
     const w = d.wifi || {};
     $("wifi_cur").textContent = (w.connected ? "已连接：" : "未连接") + (w.ssid || "-");
@@ -378,6 +409,7 @@ async function saveText(key, value) {
 
 // ---- 天气 API Key（工单 60：只写不读，掩码态显示）----
 let keyMasked = "";  // GET 回传的掩码形（"abcd***"；"" = 未配置）
+let parentTokenMasked = "";  // 家长留言板设备令牌掩码形
 
 async function saveKey() {
   const v = $("wx_key").value.trim();
@@ -416,6 +448,28 @@ async function saveHost() {
   }
   const d = await saveText("weather.api_host", raw);
   if (d.ok) loadAll();  // 回读设备归一化后的落盘值
+}
+
+async function saveParent() {
+  const url = $("parent_url").value.trim();
+  const token = $("parent_token").value.trim();
+  const enabled = $("parent_enabled").checked;
+  if (!url) return toast("请填写家长留言板中转地址", false);
+  if (token && /\*\*\*$/.test(token)) {
+    return toast("这是设备回传的掩码形，请粘贴完整设备令牌", false);
+  }
+  let d = await saveText("parent.url", url);
+  if (!d.ok) return;
+  if (token) {
+    d = await saveText("parent.token", token);
+    if (!d.ok) return;
+    $("parent_token").value = "";
+  }
+  d = await saveText("parent.enabled", enabled ? "1" : "0");
+  if (d.ok) {
+    toast("家长留言设置已保存", true);
+    loadAll();
+  }
 }
 
 async function saveWifi() {

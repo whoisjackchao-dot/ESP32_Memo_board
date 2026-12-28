@@ -34,6 +34,7 @@
 #include "managers/time_sync.h"         // 时间同步单一职责点（工单 20，IsTimeSynced 数据源）
 #include "managers/sensor_manager.h"    // SHTC3 温湿度（工单 35 状态栏，既有采样路径）
 #include "managers/timezone_config.h"  // 时区 NVS 优先应用（工单 07）
+#include "ui/host/parent_board_client.h"  // ParentBoardClient（家长留言板轮询单例）
 #include "ui/host/qweather_client.h"  // QWeatherClient（工单 12 天气直连单例）
 #include "settings.h"  // NVS 包装
 #include "ui/apps/calendar_model.h"  // 日程排序/校验/迁移日解析（工单 10，契约唯一实现）
@@ -939,8 +940,9 @@ public:
 
 // ---------- 备忘 → NVS JSON（工单 43：轻量待办清单，Q7 定稿语义） ----------
 //
-// 存储契约：ns "memo"，key "items"：JSON 数组 [{"c":"买牛奶","d":0}, ...]
-//（d = 完成标记 0/1；插入序即显示序——备忘无时间字段不排序）。容量
+// 存储契约：ns "memo"，key "items"：JSON 数组 [{"c":"买牛奶","d":0,"s":0}, ...]
+//（d = 完成标记 0/1；s = 来源 0 普通 / 1 家长留言，缺省 0 兼容旧数据；
+// 插入序即显示序——备忘无时间字段不排序）。容量
 // MemoModel::kMaxItems（8）；内容校验/格式化走 MemoModel（与备忘 App/主页
 // 右列/控制面/Web 配置页同一契约实现）。
 //
@@ -963,6 +965,16 @@ public:
     }
 
     bool Add(const std::string& content) override {
+        return AddInternal(content, MemoItem::kSourceUser);
+    }
+
+    bool AddFrom(const std::string& content, int source) override {
+        const int normalized =
+            (source == MemoItem::kSourceParent) ? MemoItem::kSourceParent : MemoItem::kSourceUser;
+        return AddInternal(content, normalized);
+    }
+
+    bool AddInternal(const std::string& content, int source) {
         const std::string trimmed = MemoModel::TrimContent(content);
         std::lock_guard<std::mutex> lock(mutex_);
         if (!MemoModel::CanAdd(LoadItemsLocked(), trimmed.c_str())) {
@@ -972,8 +984,47 @@ public:
         cJSON* item = cJSON_CreateObject();
         cJSON_AddStringToObject(item, "c", trimmed.c_str());
         cJSON_AddNumberToObject(item, "d", 0);
+        cJSON_AddNumberToObject(item, "s", source);  // 来源：0=普通，1=家长留言
         cJSON_AddItemToArray(arr, item);
         const bool saved = SaveJsonLocked(arr);  // 工单 51：保存失败传播（审计 P2）
+        cJSON_Delete(arr);
+        cache_valid_ = false;
+        return saved;
+    }
+
+    // 家长留言策略 A（2026-12-28 用户批准）：满 8 时在同一把锁内原子完成
+    // “选最旧家长留言 / 已完成普通 / 最旧普通 → 删除 → 追加新家长留言 → 一次写 NVS”。
+    // 避免 Remove+Add 两次加锁之间被 UI 并发修改导致下标错位。
+    bool AddParentMessage(const std::string& content, MemoItem* evicted = nullptr) override {
+        const std::string trimmed = MemoModel::TrimContent(content);
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!MemoModel::ValidateContent(trimmed.c_str())) {
+            return false;
+        }
+        const std::vector<MemoItem> items = LoadItemsLocked();
+        cJSON* arr = LoadJsonLocked();
+        if (items.size() >= MemoModel::kMaxItems) {
+            const int victim = MemoModel::SelectParentOverwriteVictim(items);
+            if (victim < 0) {
+                cJSON_Delete(arr);
+                return false;
+            }
+            const int raw = RawIndexOfLocked(arr, static_cast<size_t>(victim));
+            if (raw < 0) {
+                cJSON_Delete(arr);
+                return false;
+            }
+            if (evicted != nullptr) {
+                *evicted = items[static_cast<size_t>(victim)];
+            }
+            cJSON_DeleteItemFromArray(arr, raw);
+        }
+        cJSON* item = cJSON_CreateObject();
+        cJSON_AddStringToObject(item, "c", trimmed.c_str());
+        cJSON_AddNumberToObject(item, "d", 0);
+        cJSON_AddNumberToObject(item, "s", MemoItem::kSourceParent);
+        cJSON_AddItemToArray(arr, item);
+        const bool saved = SaveJsonLocked(arr);  // 保存失败则 NVS 原内容不变
         cJSON_Delete(arr);
         cache_valid_ = false;
         return saved;
@@ -1059,6 +1110,12 @@ private:
         out->content = jc->valuestring;
         const cJSON* jd = cJSON_GetObjectItem(item, "d");
         out->done = (jd != nullptr && cJSON_IsTrue(jd));
+        // 家长留言板（向后兼容）：旧 JSON 无 "s" 字段 → 普通来源（0）。
+        const cJSON* js = cJSON_GetObjectItem(item, "s");
+        out->source = (js != nullptr && cJSON_IsNumber(js) &&
+                       js->valueint == MemoItem::kSourceParent)
+                          ? MemoItem::kSourceParent
+                          : MemoItem::kSourceUser;
         return true;
     }
 
@@ -1103,6 +1160,7 @@ private:
 LogSink* DeviceLog() { static EspLogSink instance; return &instance; }
 SettingsStore* DeviceSettings() { static NvsSettingsStore instance; return &instance; }
 WeatherProvider* DeviceWeather() { return &QWeatherClient::Instance(); }
+ParentBoardClient* DeviceParentBoard() { return &ParentBoardClient::Instance(); }
 CalendarStore* DeviceCalendar() { static NvsCalendarStore instance; return &instance; }
 MemoStore* DeviceMemo() { static NvsMemoStore instance; return &instance; }
 AudioControl* DeviceAudio() { static DeviceAudioControl instance; return &instance; }

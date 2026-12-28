@@ -498,6 +498,9 @@ public:
     MockMemo();  // 装入样例备忘（含一条已完成，走查主页右列过滤语义）
     std::vector<rlcd_ui::MemoItem> List() override;
     bool Add(const std::string& content) override;
+    bool AddFrom(const std::string& content, int source) override;
+    bool AddParentMessage(const std::string& content,
+                          rlcd_ui::MemoItem* evicted = nullptr) override;
     bool SetDone(size_t index, bool done) override;
     bool RemoveAt(size_t index) override;
     void Clear() override;

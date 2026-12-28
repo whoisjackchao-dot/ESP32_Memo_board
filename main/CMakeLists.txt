@@ -170,7 +170,10 @@ if(CONFIG_BOARD_TYPE_WAVESHARE_S3_RLCD_4_2)
         # 备忘 App（工单 43）：纯逻辑模型 + 列表页（顶替 listdemo 菜单位置）
         "boards/waveshare-s3-rlcd-4.2/ui/apps/memo_model.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/apps/memo_page.cc"
+        # 家长留言板（微信留言 → 自托管中转轮询 → 备忘/待机主页）：纯逻辑模型
+        "boards/waveshare-s3-rlcd-4.2/ui/apps/parent_board_model.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/qweather_client.cc"
+        "boards/waveshare-s3-rlcd-4.2/ui/host/parent_board_client.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/pic_store.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/device_services.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control_plane.cc"
@@ -185,6 +188,7 @@ if(CONFIG_BOARD_TYPE_WAVESHARE_S3_RLCD_4_2)
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/weather_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/calendar_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/memo_commands.cc"
+        "boards/waveshare-s3-rlcd-4.2/ui/host/control/parent_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/pomodoro_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/music_commands.cc"
         "boards/waveshare-s3-rlcd-4.2/ui/host/control/recorder_commands.cc"

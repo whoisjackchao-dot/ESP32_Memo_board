@@ -21,6 +21,7 @@
 #include "ui/host/control/memo_commands.h"
 #include "ui/host/control/music_commands.h"
 #include "ui/host/control/nav_commands.h"
+#include "ui/host/control/parent_commands.h"
 #include "ui/host/control/pomodoro_commands.h"
 #include "ui/host/control/recorder_commands.h"
 #include "ui/host/control/settings_commands.h"
@@ -62,6 +63,7 @@ void InitializeControlPlane(CustomLcdDisplay* display, UiRouter* router,
     control::RegisterWebCfgCommands();    // webcfg
     control::RegisterCalendarCommands();  // cal/calendar
     control::RegisterMemoCommands();      // memo（工单 43：备忘待办）
+    control::RegisterParentCommands();    // parent（家长留言板：轮询中转→备忘）
     control::RegisterClockCommands();     // clock
     control::RegisterWeatherCommands();   // weather
     control::RegisterDiagCommands();      // key/voicetrig/qstat/micmap/refgain/heapstat/heapdump
@@ -72,6 +74,7 @@ void InitializeControlPlane(CustomLcdDisplay* display, UiRouter* router,
     control::RegisterWebCfgMcpTools();    // self.webconfig.open
     control::RegisterCalendarMcpTools();  // self.calendar.add/list/remove/clear
     control::RegisterMemoMcpTools();      // self.memo.add/list/done/clear（工单 43）
+    control::RegisterParentMcpTools();    // self.parent.status / self.parent.refresh
     control::RegisterClockMcpTools();     // self.clock.set_cities
     control::RegisterWeatherMcpTools();   // self.weather.refresh/set_city/update
 
@@ -79,8 +82,10 @@ void InitializeControlPlane(CustomLcdDisplay* display, UiRouter* router,
     ESP_LOGI(TAG, "控制面就绪：MCP self.ui.navigate/home/back + self.settings.get/set + "
                   "self.webconfig.open + self.calendar.add/list/remove/clear + "
                   "self.memo.add/list/done/clear + "
+                  "self.parent.status/refresh + "
                   "self.weather.refresh/set_city/update + "
-                  "串口 screen/home/back/settings/webcfg/cal/memo/clock/weather/status/help（页面: %s）",
+                  "串口 screen/home/back/settings/webcfg/cal/memo/parent/clock/weather/status/help"
+                  "（页面: %s）",
              control::PageIdList().c_str());
 }
 

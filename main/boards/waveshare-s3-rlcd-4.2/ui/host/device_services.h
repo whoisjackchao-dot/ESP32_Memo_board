@@ -24,9 +24,12 @@ class UiRouter;
 
 namespace host {
 
+class ParentBoardClient;  // 前置声明（家长留言板轮询单例，见 parent_board_client.h）
+
 LogSink* DeviceLog();              // → ESP_LOGx
 SettingsStore* DeviceSettings();   // → NVS（main/settings.h 薄封装）
 WeatherProvider* DeviceWeather();  // → QWeatherClient 缓存（和风直连，工单 12）
+ParentBoardClient* DeviceParentBoard();  // → 家长留言板后台轮询客户端（单例）
 CalendarStore* DeviceCalendar();   // → NVS JSON 日程（工单 10：ns="calendar"，含旧 memo 一次性迁移）
 MemoStore* DeviceMemo();           // → NVS JSON 备忘（工单 43：ns="memo"，轻量待办 ≤8 条）
 AudioControl* DeviceAudio();       // → AudioCodec 音量 + Application 对话控制

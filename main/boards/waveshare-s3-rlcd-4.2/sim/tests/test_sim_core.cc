@@ -935,6 +935,50 @@ void TestMockWebConfig() {
     CHECK(wc.GetNote().find("真机") != std::string::npos);
 }
 
+// 家长留言板：MockMemo 的 AddFrom 来源标记（与真机 NvsMemoStore 外部语义对位）
+void TestMockMemoParentSource() {
+    rlcd_sim::MockMemo memo;
+    const size_t n = memo.List().size();
+    CHECK(memo.AddFrom("家长留言", rlcd_ui::MemoItem::kSourceParent));
+    auto items = memo.List();
+    CHECK_EQ_int(items.size(), n + 1);
+    CHECK_EQ_int(items.back().source, rlcd_ui::MemoItem::kSourceParent);
+    CHECK_EQ_str(items.back().content.c_str(), "家长留言");
+    CHECK(memo.Add("普通留言"));
+    CHECK_EQ_int(memo.List().back().source, rlcd_ui::MemoItem::kSourceUser);
+}
+
+// 家长留言板策略 A（满 8 覆盖旧留言堆栈）：MockMemo 原子覆盖 + evicted 输出
+void TestMockMemoParentOverwrite() {
+    rlcd_sim::MockMemo memo;
+    memo.Clear();
+    const int kParent = rlcd_ui::MemoItem::kSourceParent;
+    const int kUser = rlcd_ui::MemoItem::kSourceUser;
+    for (int i = 0; i < 8; ++i) {
+        const int src = (i == 4 || i == 5) ? kParent : kUser;
+        CHECK(memo.AddFrom("m" + std::to_string(i), src));
+    }
+    CHECK_EQ_int(memo.List().size(), 8);
+    CHECK(memo.SetDone(2, true));  // 普通已完成
+    CHECK(memo.SetDone(5, true));  // 家长已完成（后于 m4）
+    rlcd_ui::MemoItem evicted{"unchanged", false, 0};
+    CHECK(memo.AddParentMessage("新家长", &evicted));
+    auto items = memo.List();
+    CHECK_EQ_int(items.size(), 8);
+    CHECK_EQ_str(evicted.content.c_str(), "m4");  // 最旧家长留言（含已完成）先被覆盖
+    CHECK_EQ_int(evicted.source, kParent);
+    CHECK_EQ_str(items.back().content.c_str(), "新家长");
+    CHECK_EQ_int(items.back().source, kParent);
+    CHECK(!items.back().done);
+
+    // 非满：直接追加，不覆盖，evicted 保持不动
+    CHECK(memo.RemoveAt(0));
+    rlcd_ui::MemoItem none{"keep", false, 0};
+    CHECK(memo.AddParentMessage("再来", &none));
+    CHECK_EQ_int(memo.List().size(), 8);
+    CHECK_EQ_str(none.content.c_str(), "keep");
+}
+
 }  // namespace
 
 int main() {
@@ -954,6 +998,8 @@ int main() {
     TestPngWriter();
     TestMockPics();
     TestMockWebConfig();  // 工单 60：占位 URL + 确定性会话 token / 扫码串形态
+    TestMockMemoParentSource();  // 家长留言板：MockMemo AddFrom 来源标记
+    TestMockMemoParentOverwrite();  // 家长留言板策略 A：满 8 覆盖旧留言
 
     std::printf("sim core tests: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

@@ -50,17 +50,25 @@ public:
     // 未完成条目的下标（按 List() 插入序）——主页只显示未完成项
     //（已勾选的从主页消失，备忘 App 内仍可见可取消；工单 43 决策记录）。
     static std::vector<size_t> UndoneIndices(const std::vector<MemoItem>& items);
-    // 主页显示窗口：未完成条目前 max_rows 个下标。
+    // 主页显示窗口：家长来源（source=MemoItem::kSourceParent）未完成项优先、
+    // 多条时最新在前；其后普通未完成项按插入序；总行数不超过 max_rows。
     static std::vector<size_t> HomeDisplayIndices(const std::vector<MemoItem>& items,
                                                    size_t max_rows);
     // 溢出条数（未完成总数 - max_rows，负值归 0）：主页显示 "+N" 汇总。
     static size_t HomeOverflowCount(const std::vector<MemoItem>& items, size_t max_rows);
 
+    // 家长留言板满 8 覆盖策略 A（2026-12-28 用户批准）：返回应被覆盖的条目下标
+    // （List 插入序），空列表返回 -1。优先级：
+    //   ① 最旧的家长来源条目（含已勾选——家长留言堆栈优先清理）；
+    //   ② 最旧的已完成普通备忘；
+    //   ③ 最旧的未完成普通备忘。
+    static int SelectParentOverwriteVictim(const std::vector<MemoItem>& items);
+
     // ---- 行格式化 ----
-    // 主页右列行："· 买牛奶"（UTF-8 中点前缀，与月历日程条同款视觉语言）；
+    // 主页右列行：普通 "· 买牛奶"，家长留言 "家· 买牛奶"（UTF-8 前缀）；
     // 内容超 budget 时按 UTF-8 边界截尾（不切半字），无省略号（窄列空间优先）。
     static std::string FormatHomeLine(const MemoItem& item, size_t budget_bytes);
-    // 备忘 App 行："[x] 买牛奶"（已完成）/ "[ ] 买牛奶"（未完成）；
+    // 备忘 App 行："[x] 买牛奶" / "[ ] 买牛奶"（家长留言前缀 "家· "）；
     // 截尾同款 UTF-8 边界纪律。
     static std::string FormatAppLine(const MemoItem& item, size_t budget_bytes);
 

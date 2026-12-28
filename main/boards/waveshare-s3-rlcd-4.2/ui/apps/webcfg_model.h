@@ -87,6 +87,7 @@ public:
     // 工单 12 将消费 weather.*——均 ns="ui" + 点分 key，与工单 11 落地实现一致）：
     //   weather.api_key / weather.api_host / weather.city
     //   clock.city1 / clock.city2 / clock.city3
+    //   parent.url / parent.token（秘密）/ parent.enabled（家长留言板）
     struct TextKey {
         const char* web_key;  // Web/REST key（点分格式）
         const char* ns;       // SettingsStore 命名空间

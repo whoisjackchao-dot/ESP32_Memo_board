@@ -1,0 +1,25 @@
+# 家长留言板中转服务 · 家庭局域网常驻
+# 用法见同目录 README.md；令牌从同目录 .env 读取（缺失则由服务自动生成并持久化到 DB）
+services:
+  parent-board:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: inklate-parent-board:latest
+    container_name: inklate-parent-board
+    restart: unless-stopped
+    ports:
+      - "8787:8787"          # 仅家庭 LAN 使用；切勿在路由器做公网端口映射
+    volumes:
+      - ./data:/data         # SQLite（含 meta 表令牌）持久化
+    command:
+      - --host=0.0.0.0
+      - --port=8787
+      - --db=/data/parent_board.db
+      - --device-token=${DEVICE_TOKEN:-}
+      - --push-token=${PUSH_TOKEN:-}
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"

@@ -34,6 +34,7 @@
 #include "ui/framework/ui_router.h"
 #include "ui/host/control_plane.h"
 #include "ui/host/device_services.h"
+#include "ui/host/parent_board_client.h"
 #include "ui/host/pic_store.h"
 #include "ui/host/web_config_server.h"
 
@@ -292,6 +293,9 @@ void Initialize(CustomLcdDisplay* display) {
     // Web 配置服务绑定（工单 08）：空闲超时自动关闭时退页/屏上提示需要
     // router/display。须在控制面初始化前完成（串口 webcfg 命令即刻可用）。
     WebConfigServer::Instance().Bind(&router, display);
+    // 家长留言板客户端：绑定 UI 用于新留言到达时即时失效主页缓存；构造即启动
+    // 后台轮询任务（默认延迟 30s 错峰，默认配置关闭时不发网络请求）。
+    ParentBoardClient::Instance().BindUi(&router, &g_registry, display);
     LogHeapProbe("ui_pages_registered");  // 工单 25：10 页注册 + 页面对象/模型构造增量
 
     // 开机恢复屏幕对比度（工单 07：NVS ui/contrast，范围 0x0D-0x15）。

@@ -43,11 +43,30 @@ std::vector<size_t> MemoModel::UndoneIndices(const std::vector<MemoItem>& items)
 
 std::vector<size_t> MemoModel::HomeDisplayIndices(const std::vector<MemoItem>& items,
                                                    size_t max_rows) {
-    std::vector<size_t> undone = UndoneIndices(items);
-    if (undone.size() > max_rows) {
-        undone.resize(max_rows);
+    // 家长留言板：家长来源的未完成项优先（最新在前），随后普通未完成项按插入序。
+    // 这样新推送的家长留言即使已有普通备忘也不会被挤出空闲待机页前两行。
+    std::vector<size_t> out;
+    if (max_rows == 0) {
+        return out;
     }
-    return undone;
+    for (size_t i = items.size(); i > 0; --i) {
+        const size_t idx = i - 1;
+        if (!items[idx].done && items[idx].source == MemoItem::kSourceParent) {
+            out.push_back(idx);
+            if (out.size() >= max_rows) {
+                return out;
+            }
+        }
+    }
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (!items[i].done && items[i].source != MemoItem::kSourceParent) {
+            out.push_back(i);
+            if (out.size() >= max_rows) {
+                return out;
+            }
+        }
+    }
+    return out;
 }
 
 size_t MemoModel::HomeOverflowCount(const std::vector<MemoItem>& items, size_t max_rows) {
@@ -55,18 +74,44 @@ size_t MemoModel::HomeOverflowCount(const std::vector<MemoItem>& items, size_t m
     return undone > max_rows ? undone - max_rows : 0;
 }
 
+int MemoModel::SelectParentOverwriteVictim(const std::vector<MemoItem>& items) {
+    if (items.empty()) {
+        return -1;
+    }
+    // ① 最旧家长留言（含已勾选）：家长留言堆栈优先清理
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (items[i].source == MemoItem::kSourceParent) {
+            return static_cast<int>(i);
+        }
+    }
+    // ② 最旧已完成普通备忘
+    for (size_t i = 0; i < items.size(); ++i) {
+        if (items[i].done) {
+            return static_cast<int>(i);
+        }
+    }
+    // ③ 最旧未完成普通备忘
+    return 0;
+}
+
 std::string MemoModel::FormatHomeLine(const MemoItem& item, size_t budget_bytes) {
-    static const std::string kPrefix = "· ";  // 中点 + 空格（3 字节）
-    if (budget_bytes <= kPrefix.size()) {
+    static const std::string kPrefix = "· ";        // 中点 + 空格（3 字节）
+    static const std::string kParentPrefix = "家· ";  // 家长留言（6 字节）
+    const std::string& prefix = item.source == MemoItem::kSourceParent ? kParentPrefix : kPrefix;
+    if (budget_bytes <= prefix.size()) {
         return "";
     }
-    return kPrefix + Utf8Head(item.content, budget_bytes - kPrefix.size());
+    return prefix + Utf8Head(item.content, budget_bytes - prefix.size());
 }
 
 std::string MemoModel::FormatAppLine(const MemoItem& item, size_t budget_bytes) {
     static const std::string kDone = "[x] ";
     static const std::string kOpen = "[ ] ";
-    const std::string& prefix = item.done ? kDone : kOpen;
+    static const std::string kParent = "家· ";
+    std::string prefix = item.done ? kDone : kOpen;
+    if (item.source == MemoItem::kSourceParent) {
+        prefix += kParent;
+    }
     if (budget_bytes <= prefix.size()) {
         return "";
     }

@@ -115,6 +115,8 @@ ALLOW_FRAMEWORK_HEADERS = {
     "ui/apps/home_page.h",
     "ui/apps/memo_model.h",
     "ui/apps/memo_page.h",
+    # 家长留言板（微信留言 → 中转轮询 → 备忘）：纯逻辑，零 ESP 依赖
+    "ui/apps/parent_board_model.h",
 }
 # 明确禁止（即便未来有人误加白名单也拦一道，用于醒目报错）
 FORBIDDEN_HINTS = (

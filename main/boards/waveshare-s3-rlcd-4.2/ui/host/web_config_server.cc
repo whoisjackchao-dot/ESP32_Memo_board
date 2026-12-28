@@ -29,6 +29,7 @@
 #include "ui/framework/ui_router.h"
 #include "ui/host/control_plane.h"   // ApplySettingKeyValue / ReadSettingValue
 #include "ui/host/device_services.h"  // DeviceSettings / DeviceSystem / DeviceCalendar
+#include "ui/host/parent_board_client.h"  // parent.* 配置写入后唤醒轮询任务
 
 #define TAG "WebConfig"
 
@@ -178,9 +179,10 @@ cJSON* BuildInfoJson() {
 // 值类设置 key 快照（与设置页/MCP 同一活值来源，ReadSettingValue）
 const char* kSettingsKeys[] = {"volume", "contrast", "menu_layout", "timezone",
                                "hour_format"};
-// 文本类 key 契约（工单 11/12 消费同名 ns/key；表在 WebConfigModel::kTextKeys）
+// 文本类 key 契约（表在 WebConfigModel::kTextKeys；含家长留言板 parent.*）
 const char* kTextKeys[] = {"weather.api_key", "weather.api_host", "weather.city",
-                           "clock.city1", "clock.city2", "clock.city3"};
+                           "clock.city1", "clock.city2", "clock.city3",
+                           "parent.url", "parent.token", "parent.enabled"};
 
 // ---------- HTTP handlers（httpd 任务上下文；每请求刷新空闲计时） ----------
 
@@ -309,6 +311,9 @@ esp_err_t HandleTextPost(httpd_req_t* req) {
     cJSON_Delete(json);
     std::string error;
     if (WebConfigModel::SetTextValue(DeviceSettings(), key.c_str(), value, &error)) {
+        if (key.rfind("parent.", 0) == 0) {
+            DeviceParentBoard()->RequestRefresh();  // 家长留言配置变更立即唤醒轮询
+        }
         return SendJson(req, MakeResult(true, "已保存 " + key));
     }
     return SendJson(req, MakeResult(false, error));

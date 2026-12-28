@@ -142,6 +142,9 @@ BOOT 长按=取消。文本类配置（WiFi 密码、天气 Key、城市名）�
 **音乐**
 - 「放首歌」（服务器推流+歌词页）　「停止播放」
 
+**家长留言板**
+- 「家长留言板状态」/「刷新家长留言」（需先在 Web 配置页或串口配置中转地址与设备令牌，见 §7 与 `tools/parent_board_bridge/README.md`）
+
 **Web 配置**
 - 「打开网页配置」（屏幕出现 URL+二维码，手机扫码直达）
 
@@ -169,6 +172,7 @@ USB-C 接电脑后，任意串口工具打开 COM 口（115200, 8N1）**直接�
 | `music stream <url> [title] [artist] [lyric_url]` / `streamstop` | AI 推流（=语音"放首歌"） |
 | `rec [status\|start\|stop\|list\|play <序>\|stopplay\|del <序>\|tap [秒]]` | 录音机（tap=旁路观测） |
 | `webcfg on\|off\|status\|selftest` | Web 配置服务 |
+| `parent status` / `parent on\|off` / `parent url <地址>` / `parent token <令牌>` / `parent poll` | 家长留言板：配置中转地址/设备令牌/开关（写入 NVS `parent.*`，与 Web 配置页同一校验）；`poll` 立即拉取；令牌原值不回显 |
 | `key <boot\|user> <down\|up>` | 远程按键注入（脚本走查用） |
 | `voicetrig [文本]` | 远程触发语音会话/TTS |
 | `qstat` / `heapstat` / `heapdump` / `micmap [0\|1\|2] [秒] [音量]` / `refgain [db]` | 音频队列/内存水位+rssi/堆空闲块直方图/麦克风测绘（诊断） |
@@ -249,10 +253,17 @@ python -c "from PIL import Image; im=Image.open('输入.jpg'); im.convert('RGB')
 2. 屏幕显示 **URL + 二维码**——手机（同一局域网）**扫码**直达配置页。二维码里带本次
    服务窗口的**会话令牌**，扫码即自动持证；手动输入屏显的网址只能打开页面骨架，
    读写配置会被设备拒绝（403），页面顶部会提示"请扫码"。
-3. 可填：WiFi 凭据、和风天气 Key/Host/城市、世界时钟三城市、音量/对比度/时区/
-   小时制、日程批量增删、备忘批量编辑；可看固件信息、远程重启。保存即生效（屏幕同步变化）。
+3. 可填：WiFi 凭据、和风天气 Key/Host/城市、世界时钟三城市、家长留言板（中转地址/
+   设备令牌/启用开关）、音量/对比度/时区/小时制、日程批量增删、备忘批量编辑；可看固件信息、远程重启。保存即生效（屏幕同步变化）。
+   家长留言板需要先在家庭内网或公网部署 `tools/parent_board_bridge`（家用 Linux mini PC
+   可用 `tools/parent_board_bridge/deploy/` 的 Docker Compose 套件），父母通过微信内
+   H5 留言页/WxPusher 上行/公众号回调/通用 webhook 发送，设备约每 20 秒拉取并写入备忘，
+   待机主页以 `家· ` 前缀优先显示；备忘满 8 条时自动覆盖旧项（先最旧家长留言，其次
+   最旧已完成普通备忘，最后最旧未完成普通备忘）；详见该目录 README 与 `docs/parent-board/`。
 4. **和风 API Key 只写不读**：设备只回传掩码（前 4 位 + `***`）和"已配置"状态，
    原值不出设备。输入框**留空 = 不修改**；要删除已存的 Key 请点「清除」按钮。
+   家长留言板的**设备令牌**同样只写不读（只回掩码），留空 = 不修改；地址仅接受
+   `http://` / `https://`，跨公网请给中转配 HTTPS。
 5. **API Host 只接受和风官方域名**：`*.qweatherapi.com`（控制台-设置里的专用 API Host）
    或 `*.qweather.com`（api/devapi/geoapi，官方 2026 起逐步停服）。填其它域名会被拒绝
    ——这是为了防止把 API Key 发到非官方服务器。

@@ -156,8 +156,12 @@ public:
 // - Clear = 清空全部（含已完成）。
 // 线程约定同其它服务：实现内部互斥，getter 返回快照，任意线程可调、永不阻塞。
 struct MemoItem {
+    static constexpr int kSourceUser = 0;
+    static constexpr int kSourceParent = 1;  // 家长留言板来源（NVS "s":1）
+
     std::string content;
     bool done = false;
+    int source = kSourceUser;  // 0=普通备忘，1=家长留言
 };
 
 class MemoStore {
@@ -168,6 +172,19 @@ public:
     virtual std::vector<MemoItem> List() = 0;  // 插入序（备忘无时间字段，不排序）
     // 追加一条；内容非法（空/超长）或已满（kMaxItems）返回 false。
     virtual bool Add(const std::string& content) = 0;
+    // 带来源追加（家长留言板：source=MemoItem::kSourceParent）。默认委托 Add，
+    // 既有 Mock/实现零改动兼容。
+    virtual bool AddFrom(const std::string& content, int source) {
+        (void)source;
+        return Add(content);
+    }
+    // 家长留言追加（满 8 按策略 A 原子覆盖旧项，见 MemoModel::SelectParentOverwriteVictim）。
+    // 默认实现退回 AddFrom（满时拒绝）——既有 Mock/实现零改动兼容；真机/Mock 覆盖。
+    // evicted 非空时输出被覆盖条目副本（未发生覆盖则不修改）。
+    virtual bool AddParentMessage(const std::string& content, MemoItem* evicted = nullptr) {
+        (void)evicted;
+        return AddFrom(content, MemoItem::kSourceParent);
+    }
     // 勾选/取消勾选（按 List() 顺序下标）；越界返回 false。
     virtual bool SetDone(size_t index, bool done) = 0;
     // 物理删除（按 List() 顺序下标）；越界返回 false。

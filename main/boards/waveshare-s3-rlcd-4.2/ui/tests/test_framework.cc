@@ -32,6 +32,7 @@
 #include "ui/apps/hour_chart_model.h"  // 工单 44：24h 折线图纯逻辑（映射/刻度/抽稀）
 #include "ui/apps/home_model.h"     // 工单 43：主页纯逻辑（表情/几何/时钟带/状态行/规则引擎）
 #include "ui/apps/memo_model.h"     // 工单 43：备忘纯逻辑（校验/显示窗口/格式化）
+#include "ui/apps/parent_board_model.h"  // 家长留言板纯逻辑（URL/令牌/游标/接收计划）
 #include "ui/apps/menu_model.h"
 #include "ui/apps/music_model.h"  // 工单 15：音乐双源纯逻辑（引擎/模式/歌词/格式化）
 #include "ui/apps/pics_model.h"
@@ -6730,6 +6731,304 @@ void TestMemoModelDisplay() {
     CHECK(MemoModel::FormatListText({}).find("暂无备忘") != std::string::npos);
 }
 
+// ==================== 22b. 家长留言板纯逻辑（ParentBoardModel / 备忘来源） ====================
+
+void TestParentBoardModelValidation() {
+    using rlcd_ui::ParentBoardModel;
+    std::string out;
+    std::string err;
+
+    // URL 归一化：scheme/host 小写、去尾部 '/'、保留路径大小写、端口保留
+    CHECK(ParentBoardModel::NormalizeBaseUrl("http://192.168.1.10:8787/", &out, &err));
+    CHECK_EQ_str(out.c_str(), "http://192.168.1.10:8787");
+    CHECK(ParentBoardModel::NormalizeBaseUrl("https://board.example.com/base/", &out, &err));
+    CHECK_EQ_str(out.c_str(), "https://board.example.com/base");
+    CHECK(ParentBoardModel::NormalizeBaseUrl("  HTTPS://Board.Example.com:8443/Path/ ", &out,
+                                             &err));
+    CHECK_EQ_str(out.c_str(), "https://board.example.com:8443/Path");
+    // 空/空白 = 清除配置
+    CHECK(ParentBoardModel::NormalizeBaseUrl("", &out, &err));
+    CHECK(out.empty());
+    CHECK(ParentBoardModel::NormalizeBaseUrl("   ", &out, &err));
+    CHECK(out.empty());
+    // 拒绝非 http(s)/无主机/userinfo/query/fragment/空白/超长/坏端口
+    for (const char* bad : {"ftp://host", "example.com", "http://", "https://user:pw@host",
+                            "http://host/path?x=1", "http://host/#frag", "http://ho st",
+                            "http://host/a b", "http://host:\n", "http://host:",
+                            "http://host:99999", "http://host:abc", "http:///path"}) {
+        out = "keep";
+        CHECK(!ParentBoardModel::NormalizeBaseUrl(bad, &out, &err));
+        CHECK(out == "keep");  // 失败不覆盖输出
+    }
+    const std::string too_long = "http://host/" + std::string(200, 'a');
+    CHECK(!ParentBoardModel::NormalizeBaseUrl(too_long, &out, &err));
+
+    // 令牌：8..64 可打印 ASCII，无空白/控制符/非 ASCII
+    CHECK(ParentBoardModel::ValidateToken("12345678"));
+    CHECK(ParentBoardModel::ValidateToken("dev-token-0123456789abcdef"));
+    CHECK(ParentBoardModel::ValidateToken(std::string(64, 'a')));
+    CHECK(!ParentBoardModel::ValidateToken(""));
+    CHECK(!ParentBoardModel::ValidateToken("1234567"));
+    CHECK(!ParentBoardModel::ValidateToken(std::string(65, 'a')));
+    CHECK(!ParentBoardModel::ValidateToken("abcdefg h"));
+    CHECK(!ParentBoardModel::ValidateToken("abcdefg\th"));
+    CHECK(!ParentBoardModel::ValidateToken("令牌令牌令牌令牌"));
+
+    // URL 组装（容忍尾部 '/'）
+    CHECK_EQ_str(ParentBoardModel::BuildMessagesUrl("http://h:8787", 0).c_str(),
+                 "http://h:8787/api/messages?since=0");
+    CHECK_EQ_str(ParentBoardModel::BuildMessagesUrl("https://h/base/", 42).c_str(),
+                 "https://h/base/api/messages?since=42");
+
+    // 游标解析
+    long long cur = -1;
+    CHECK(ParentBoardModel::ParseCursor("", &cur));
+    CHECK_EQ_int(cur, 0);
+    CHECK(ParentBoardModel::ParseCursor(" 42 ", &cur));
+    CHECK_EQ_int(cur, 42);
+    CHECK(ParentBoardModel::ParseCursor("0042", &cur));
+    CHECK_EQ_int(cur, 42);
+    CHECK(!ParentBoardModel::ParseCursor("-1", &cur));
+    CHECK(!ParentBoardModel::ParseCursor("1a", &cur));
+    CHECK(!ParentBoardModel::ParseCursor("99999999999999999999", &cur));
+
+    // 失败退避
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(true, 9), 20000);
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(false, 0), 20000);
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(false, 1), 20000);
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(false, 2), 40000);
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(false, 3), 80000);
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(false, 4), 160000);
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(false, 5), 300000);
+    CHECK_EQ_int(ParentBoardModel::NextDelayMs(false, 6), 300000);
+
+    // 接收计划：正常多条
+    auto plan = ParentBoardModel::PlanIngest({{2, "第二"}, {3, " 第三 "}}, 1, 5, 3);
+    CHECK_EQ_int(plan.accepted.size(), 2);
+    CHECK_EQ_int(plan.accepted[0].seq, 2);
+    CHECK_EQ_str(plan.accepted[1].content.c_str(), "第三");
+    CHECK_EQ_int(plan.next_cursor, 3);
+    CHECK_EQ_int(plan.deferred, 0);
+    CHECK_EQ_int(plan.skipped_invalid, 0);
+
+    // 无效内容跳过并推进游标；48 字节边界接受
+    std::string cjk48;
+    for (int i = 0; i < 16; ++i) cjk48 += "买";
+    std::string cjk51 = cjk48 + "买";
+    plan = ParentBoardModel::PlanIngest({{2, "   "}, {3, cjk51}, {4, cjk48}}, 1, 5, 4);
+    CHECK_EQ_int(plan.accepted.size(), 1);
+    CHECK_EQ_int(plan.accepted[0].seq, 4);
+    CHECK_EQ_str(plan.accepted[0].content.c_str(), cjk48.c_str());
+    CHECK_EQ_int(plan.skipped_invalid, 2);
+    CHECK_EQ_int(plan.next_cursor, 4);
+    CHECK_EQ_int(plan.deferred, 0);
+
+    // 容量不足（v2 策略 A）：不再暂缓，所有合法留言都进入 accepted 由设备覆盖写入
+    plan = ParentBoardModel::PlanIngest({{2, "a"}, {3, "b"}, {4, "c"}}, 1, 1, 4);
+    CHECK_EQ_int(plan.accepted.size(), 3);
+    CHECK_EQ_int(plan.accepted[0].seq, 2);
+    CHECK_EQ_int(plan.accepted[2].seq, 4);
+    CHECK_EQ_int(plan.deferred, 0);
+    CHECK_EQ_int(plan.next_cursor, 4);
+
+    // 空消息 + 保留裁剪 → 游标推进到 latest；free_slots=0 也接收全部（覆盖）
+    plan = ParentBoardModel::PlanIngest({}, 3, 5, 10);
+    CHECK_EQ_int(plan.accepted.size(), 0);
+    CHECK_EQ_int(plan.next_cursor, 10);
+    plan = ParentBoardModel::PlanIngest({{4, "a"}}, 3, 0, 4);
+    CHECK_EQ_int(plan.accepted.size(), 1);
+    CHECK_EQ_int(plan.accepted[0].seq, 4);
+    CHECK_EQ_int(plan.deferred, 0);
+    CHECK_EQ_int(plan.next_cursor, 4);
+
+    // 乱序/重复：按 seq 稳定处理，忽略 <= cursor 的旧消息
+    plan = ParentBoardModel::PlanIngest({{4, "d"}, {2, "b"}, {2, "dup"}, {1, "old"}, {3, "c"}},
+                                       1, 5, 4);
+    CHECK_EQ_int(plan.accepted.size(), 3);
+    CHECK_EQ_int(plan.accepted[0].seq, 2);
+    CHECK_EQ_int(plan.accepted[1].seq, 3);
+    CHECK_EQ_int(plan.accepted[2].seq, 4);
+    CHECK_EQ_str(plan.accepted[0].content.c_str(), "b");
+    CHECK_EQ_int(plan.next_cursor, 4);
+}
+
+void TestMemoParentOverwriteSelection() {
+    using rlcd_ui::MemoItem;
+    using rlcd_ui::MemoModel;
+    const int kParent = MemoItem::kSourceParent;
+    const int kUser = MemoItem::kSourceUser;
+
+    CHECK_EQ_int(MemoModel::SelectParentOverwriteVictim({}), -1);
+    // ① 最旧家长留言（含已勾选）：优先于更旧的普通未完成/已完成
+    std::vector<MemoItem> a = {
+        {"普通未完成", false, kUser},
+        {"家长一", false, kParent},
+        {"普通已完成", true, kUser},
+        {"家长二", true, kParent},
+        {"普通未完成2", false, kUser},
+    };
+    CHECK_EQ_int(MemoModel::SelectParentOverwriteVictim(a), 1);
+    // 已勾选家长留言也先于普通已完成备忘
+    std::vector<MemoItem> b = {
+        {"普通已完成", true, kUser},
+        {"普通未完成", false, kUser},
+        {"家长已完成", true, kParent},
+    };
+    CHECK_EQ_int(MemoModel::SelectParentOverwriteVictim(b), 2);
+    // ② 无家长留言 → 最旧已完成普通备忘
+    std::vector<MemoItem> c = {
+        {"普通未完成", false, kUser},
+        {"普通已完成一", true, kUser},
+        {"普通已完成二", true, kUser},
+    };
+    CHECK_EQ_int(MemoModel::SelectParentOverwriteVictim(c), 1);
+    // ③ 无家长留言且无已完成 → 最旧未完成普通备忘
+    std::vector<MemoItem> d = {
+        {"普通未完成一", false, kUser},
+        {"普通未完成二", false, kUser},
+    };
+    CHECK_EQ_int(MemoModel::SelectParentOverwriteVictim(d), 0);
+    // 全部家长留言 → 最旧家长（含已完成）
+    std::vector<MemoItem> e = {
+        {"家长已完成", true, kParent},
+        {"家长未完成", false, kParent},
+    };
+    CHECK_EQ_int(MemoModel::SelectParentOverwriteVictim(e), 0);
+}
+
+class MemoStoreSpy : public rlcd_ui::MemoStore {
+public:
+    int add_calls = 0;
+    std::vector<rlcd_ui::MemoItem> items;
+    std::vector<rlcd_ui::MemoItem> List() override { return items; }
+    bool Add(const std::string& content) override {
+        ++add_calls;
+        items.push_back({content, false, rlcd_ui::MemoItem::kSourceUser});
+        return true;
+    }
+    bool SetDone(size_t, bool) override { return true; }
+    bool RemoveAt(size_t) override { return true; }
+    void Clear() override { items.clear(); }
+};
+
+void TestMemoParentSource() {
+    using rlcd_ui::MemoItem;
+    using rlcd_ui::MemoModel;
+
+    // MemoStore::AddFrom 默认实现委托 Add（既有 Mock/实现零改动兼容）
+    MemoStoreSpy spy;
+    CHECK(spy.AddFrom("x", MemoItem::kSourceParent));
+    CHECK_EQ_int(spy.add_calls, 1);
+    CHECK_EQ_int(spy.items.size(), 1);
+    CHECK_EQ_str(spy.items[0].content.c_str(), "x");
+    // AddParentMessage 默认实现委托 AddFrom（旧实现零改动兼容）
+    CHECK(spy.AddParentMessage("y", nullptr));
+    CHECK_EQ_int(spy.add_calls, 2);
+    CHECK_EQ_int(spy.items.size(), 2);
+
+    MemoItem normal{"普通一", false};
+    CHECK_EQ_int(normal.source, MemoItem::kSourceUser);
+    std::vector<MemoItem> items = {
+        {"普通一", false, MemoItem::kSourceUser},
+        {"家长一", false, MemoItem::kSourceParent},
+        {"已完成普通", true, MemoItem::kSourceUser},
+        {"家长二", false, MemoItem::kSourceParent},
+        {"普通二", false, MemoItem::kSourceUser},
+    };
+    // 待机（空闲 2 行）：家长未完成项优先，最新在前
+    const auto home2 = MemoModel::HomeDisplayIndices(items, MemoModel::kHomeRowsIdle);
+    CHECK_EQ_int(home2.size(), 2);
+    CHECK_EQ_int(home2[0], 3);
+    CHECK_EQ_int(home2[1], 1);
+    CHECK_EQ_int(MemoModel::HomeOverflowCount(items, MemoModel::kHomeRowsIdle), 2);
+    // 对话态 5 行：家长（3,1）→ 普通（0,4）
+    const auto home5 = MemoModel::HomeDisplayIndices(items, MemoModel::kHomeRowsChat);
+    CHECK_EQ_int(home5.size(), 4);
+    CHECK_EQ_int(home5[0], 3);
+    CHECK_EQ_int(home5[1], 1);
+    CHECK_EQ_int(home5[2], 0);
+    CHECK_EQ_int(home5[3], 4);
+    CHECK_EQ_int(MemoModel::HomeOverflowCount(items, MemoModel::kHomeRowsChat), 0);
+    // 既有普通项顺序/格式不变；家长项带 "家· " 前缀
+    CHECK_EQ_str(MemoModel::FormatHomeLine(items[0], 36).c_str(), "· 普通一");
+    CHECK_EQ_str(MemoModel::FormatHomeLine(items[1], 36).c_str(), "家· 家长一");
+    CHECK_EQ_str(MemoModel::FormatAppLine(items[0], 44).c_str(), "[ ] 普通一");
+    CHECK_EQ_str(MemoModel::FormatAppLine(items[1], 44).c_str(), "[ ] 家· 家长一");
+    CHECK_EQ_str(MemoModel::FormatAppLine(items[3], 44).c_str(), "[ ] 家· 家长二");
+    // UTF-8 边界：budget=10 → "家· " 7B + 家 3B
+    CHECK_EQ_str(MemoModel::FormatHomeLine(items[1], 10).c_str(), "家· 家");
+    CHECK_EQ_str(MemoModel::FormatAppLine(MemoItem{"家长一", true, MemoItem::kSourceParent}, 44)
+                     .c_str(),
+                 "[x] 家· 家长一");
+}
+
+void TestParentBoardConfigKeys() {
+    using Kind = WebConfigModel::KeyKind;
+    CHECK(WebConfigModel::ClassifyKey("parent.url") == Kind::kText);
+    CHECK(WebConfigModel::ClassifyKey("parent.token") == Kind::kText);
+    CHECK(WebConfigModel::ClassifyKey("parent.enabled") == Kind::kText);
+
+    const auto* ku = WebConfigModel::FindTextKey("parent.url");
+    CHECK(ku != nullptr);
+    CHECK_EQ_str(ku->ns, "parent");
+    CHECK_EQ_str(ku->nvs_key, "url");
+    CHECK_EQ_int(ku->max_len, 160);
+    CHECK(!ku->secret);
+    const auto* kt = WebConfigModel::FindTextKey("parent.token");
+    CHECK(kt != nullptr);
+    CHECK_EQ_str(kt->ns, "parent");
+    CHECK_EQ_str(kt->nvs_key, "token");
+    CHECK_EQ_int(kt->max_len, 64);
+    CHECK(kt->secret);
+    const auto* ke = WebConfigModel::FindTextKey("parent.enabled");
+    CHECK(ke != nullptr);
+    CHECK_EQ_str(ke->ns, "parent");
+    CHECK_EQ_str(ke->nvs_key, "enabled");
+    CHECK_EQ_int(ke->max_len, 1);
+    CHECK(!ke->secret);
+    for (const char* wk : {"parent.url", "parent.token", "parent.enabled"}) {
+        const auto* tk = WebConfigModel::FindTextKey(wk);
+        CHECK(tk != nullptr);
+        CHECK(std::strlen(tk->nvs_key) <= 15);
+        CHECK(std::strlen(tk->ns) <= 15);
+        CHECK(WebConfigModel::TextKeysList().find(wk) != std::string::npos);
+    }
+    CHECK(WebConfigModel::IsSecretTextKey("parent.token"));
+    CHECK(!WebConfigModel::IsSecretTextKey("parent.url"));
+    CHECK(!WebConfigModel::IsSecretTextKey("parent.enabled"));
+
+    FakeSettings store;
+    std::string err;
+    CHECK(WebConfigModel::SetTextValue(&store, "parent.url",
+                                       " HTTPS://Board.Example.com:8443/Path/ ", &err));
+    CHECK_EQ_str(store.strings[FakeSettings::Key("parent", "url")].c_str(),
+                 "https://board.example.com:8443/Path");
+    CHECK_EQ_str(WebConfigModel::GetTextValue(&store, "parent.url").c_str(),
+                 "https://board.example.com:8443/Path");
+    // 非法 URL 拒写且旧值保留
+    CHECK(!WebConfigModel::SetTextValue(&store, "parent.url", "ftp://bad", &err));
+    CHECK(WebConfigModel::GetTextValue(&store, "parent.url") ==
+          "https://board.example.com:8443/Path");
+    // 令牌写入/掩码写回保护/清除
+    CHECK(WebConfigModel::SetTextValue(&store, "parent.token",
+                                       "dev-token-0123456789abcdef", &err));
+    CHECK_EQ_str(WebConfigModel::GetTextValue(&store, "parent.token").c_str(),
+                 "dev-token-0123456789abcdef");
+    CHECK(!WebConfigModel::SetTextValue(&store, "parent.token", "dev-***", &err));
+    CHECK(!WebConfigModel::SetTextValue(&store, "parent.token", "short", &err));
+    CHECK(WebConfigModel::GetTextValue(&store, "parent.token") == "dev-token-0123456789abcdef");
+    CHECK(WebConfigModel::SetTextValue(&store, "parent.token", "", &err));
+    CHECK(WebConfigModel::GetTextValue(&store, "parent.token").empty());
+    // enabled 仅 0/1/空
+    CHECK(WebConfigModel::SetTextValue(&store, "parent.enabled", "1", &err));
+    CHECK_EQ_str(WebConfigModel::GetTextValue(&store, "parent.enabled").c_str(), "1");
+    CHECK(!WebConfigModel::SetTextValue(&store, "parent.enabled", "yes", &err));
+    CHECK(WebConfigModel::SetTextValue(&store, "parent.enabled", "0", &err));
+    CHECK_EQ_str(WebConfigModel::GetTextValue(&store, "parent.enabled").c_str(), "0");
+    CHECK(WebConfigModel::SetTextValue(&store, "parent.enabled", "", &err));
+    CHECK(WebConfigModel::GetTextValue(&store, "parent.enabled").empty());
+}
+
 // 工单 43：主页即对话页——粘性根页模式下对话结束不跳页（kExitChat 被抑制），
 // 自动进入语义保留；非粘性（默认）行为零回归。
 void TestChatFlowPolicySticky() {
@@ -7537,6 +7836,10 @@ int main() {
     TestHasImminentSchedule();
     TestMemoModelValidate();
     TestMemoModelDisplay();
+    TestParentBoardModelValidation();
+    TestMemoParentSource();
+    TestMemoParentOverwriteSelection();
+    TestParentBoardConfigKeys();
     TestChatFlowPolicySticky();
     TestChatFlowPolicyNoBounceOnFirstLeave();
     TestWeatherMetricCells();

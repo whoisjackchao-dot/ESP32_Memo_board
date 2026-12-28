@@ -36,6 +36,7 @@ $sources = @(
     (Join-Path $boardDir 'ui\apps\pics_model.cc'),
     (Join-Path $boardDir 'ui\apps\home_model.cc'),
     (Join-Path $boardDir 'ui\apps\memo_model.cc'),
+    (Join-Path $boardDir 'ui\apps\parent_board_model.cc'),
     (Join-Path $testsDir 'test_framework.cc')
 )
 
